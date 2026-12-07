@@ -1,0 +1,175 @@
+import React, { useState } from 'react';
+import { ArrowRight, BookOpen, Loader2 } from 'lucide-react';
+
+interface StepPromptProps {
+  initialValues?: {
+    title: string;
+    prompt_text: string;
+    rubric_notes: string;
+    word_count_min: number;
+    word_count_max: number;
+  };
+  isNew: boolean;
+  onSave: (values: {
+    title: string;
+    prompt_text: string;
+    rubric_notes: string;
+    word_count_min: number;
+    word_count_max: number;
+  }) => Promise<void>;
+  onOpenRubric: () => void;
+}
+
+export const StepPrompt: React.FC<StepPromptProps> = ({
+  initialValues,
+  isNew,
+  onSave,
+  onOpenRubric,
+}) => {
+  const [title, setTitle] = useState(initialValues?.title || '');
+  const [promptText, setPromptText] = useState(initialValues?.prompt_text || '');
+  const [rubricNotes, setRubricNotes] = useState(initialValues?.rubric_notes || '');
+  const [wordMin, setWordMin] = useState(initialValues?.word_count_min ?? 120);
+  const [wordMax, setWordMax] = useState(initialValues?.word_count_max ?? 150);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!title.trim() || !promptText.trim()) {
+      setError('请填写任务名称与作文题目内容');
+      return;
+    }
+    if (wordMin > wordMax) {
+      setError('最少词数不能大于最多词数');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({
+        title: title.trim(),
+        prompt_text: promptText.trim(),
+        rubric_notes: rubricNotes.trim(),
+        word_count_min: wordMin,
+        word_count_max: wordMax,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">第一步：输入英语作文题目与要求</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              平台默认内置《上海高考英语书面表达 25 分制评分标准》，AI 将结合题干要点与后续人工标杆进行批改。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenRubric}
+            className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4" />
+            查看上海高考评分标准
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              批改任务名称 <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="例如：高三(1)班 期中模拟英语作文批改"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              作文题目内容（Directions / Prompt） <span className="text-rose-500">*</span>
+            </label>
+            <textarea
+              required
+              rows={6}
+              value={promptText}
+              onChange={(e) => setPromptText(e.target.value)}
+              placeholder="请完整粘贴或输入本次作文题目、写作情境、必含要点及文体要求..."
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+            />
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                教师补充评分要点 / 扣分规则 <span className="text-slate-400 font-normal">(可选)</span>
+              </label>
+              <textarea
+                rows={3}
+                value={rubricNotes}
+                onChange={(e) => setRubricNotes(e.target.value)}
+                placeholder="例如：必须包含三个要点（1... 2... 3...），缺少一个要点内容分最高给 C 档；书信格式缺失扣 1 分。"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                建议词数范围
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={30}
+                  max={500}
+                  value={wordMin}
+                  onChange={(e) => setWordMin(Number(e.target.value))}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
+                />
+                <span className="text-slate-400">–</span>
+                <input
+                  type="number"
+                  min={50}
+                  max={800}
+                  value={wordMax}
+                  onChange={(e) => setWordMax(Number(e.target.value))}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">上海高考常规要求 120–150 词</p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm">
+              {error}
+            </div>
+          )}
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer"
+            >
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isNew ? '保存题目并进入下一步：上传作文' : '保存修改并前往上传作文'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

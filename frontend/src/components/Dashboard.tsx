@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  Clock,
+  FileText,
+  FolderPlus,
+  Loader2,
+  Sparkles,
+  Trash2,
+  Users,
+  Wifi,
+} from 'lucide-react';
+import { api } from '../api';
+import type { GradingTask } from '../types';
+
+interface DashboardProps {
+  tasks: GradingTask[];
+  loading: boolean;
+  lanUrls: string[];
+  hasApiKey: boolean;
+  onCreateNew: () => void;
+  onOpenTask: (taskId: string) => void;
+  onOpenSettings: () => void;
+  onRefresh: () => Promise<void>;
+}
+
+const STAGE_LABEL: Record<string, { text: string; cls: string }> = {
+  prompt: { text: '1. 编写题目', cls: 'bg-slate-100 text-slate-700' },
+  upload: { text: '2. 上传作文', cls: 'bg-sky-50 text-sky-700 border border-sky-200' },
+  calibrate: { text: '3. 人工校准', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
+  ai_grading: { text: '4. AI 并行批改中', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
+  completed: { text: '批改完成', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+};
+
+export const Dashboard: React.FC<DashboardProps> = ({
+  tasks,
+  loading,
+  lanUrls,
+  hasApiKey,
+  onCreateNew,
+  onOpenTask,
+  onOpenSettings,
+  onRefresh,
+}) => {
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDelete = async (e: React.MouseEvent, taskId: string, title: string) => {
+    e.stopPropagation();
+    if (!window.confirm(`确定要删除批改任务“${title}”及其所有作文图片和评分记录吗？此操作不可撤销。`)) {
+      return;
+    }
+    setDeletingId(taskId);
+    try {
+      await api.deleteTask(taskId);
+      await onRefresh();
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Top Info & LAN Banner */}
+      <div className="grid md:grid-cols-3 gap-4">
+        <div className="md:col-span-2 bg-gradient-to-r from-indigo-600 to-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-indigo-600/15 flex flex-col justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="text-xl sm:text-2xl font-bold">英语作文批改工作台</h1>
+            <p className="text-indigo-100 text-sm leading-relaxed">
+              流程：输入作文题 → 批量上传手写作文照片 → 人工随机批改至少 1 篇定标尺 → DeepSeek-V4.1-Flash 并行批量批改与导出。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onCreateNew}
+              className="px-5 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer"
+            >
+              <FolderPlus className="w-4 h-4" />
+              新建批改任务
+            </button>
+            {!hasApiKey && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-200/50 text-white hover:bg-amber-400/30 text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-200" />
+                尚未配置 API Key（点击前往配置）
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center gap-2 text-emerald-700 font-semibold text-sm">
+            <Wifi className="w-4 h-4" />
+            局域网共享访问地址
+          </div>
+          {lanUrls.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="text-xs text-slate-500">同一 Wi-Fi / 局域网下的电脑、iPad 或手机可直接打开或拍照上传：</p>
+              <div className="space-y-1">
+                {lanUrls.map((url) => (
+                  <div
+                    key={url}
+                    className="font-mono text-xs bg-slate-100 text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 break-all"
+                  >
+                    {url}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">服务已绑定 0.0.0.0，可通过本机局域网 IP 端口访问。</p>
+          )}
+        </div>
+      </div>
+
+      {/* Task List */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-800">我的批改任务 ({tasks.length})</h2>
+        </div>
+
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 flex items-center justify-center gap-2 text-slate-500">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            加载任务列表中...
+          </div>
+        ) : tasks.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+              <FileText className="w-6 h-6" />
+            </div>
+            <div className="text-slate-800 font-semibold">还没有批改任务</div>
+            <p className="text-sm text-slate-500 max-w-md mx-auto">
+              点击上方“新建批改任务”，录入英语作文题目并上传学生手写照片，即可体验上海高考评分标准驱动的人机协同批改。
+            </p>
+            <button
+              type="button"
+              onClick={onCreateNew}
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <FolderPlus className="w-4 h-4" />
+              创建第一个批改任务
+            </button>
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {tasks.map((task) => {
+              const stats = task.stats;
+              const isRunning = Boolean(task.is_batch_running || task.ai_job_status === 'running');
+              const badge =
+                !isRunning && stats.failed_count > 0
+                  ? {
+                      text: `有${stats.failed_count}篇批改失败`,
+                      cls: 'bg-rose-50 text-rose-700 border border-rose-200',
+                    }
+                  : STAGE_LABEL[task.stage] || STAGE_LABEL.prompt;
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => onOpenTask(task.id)}
+                  className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition p-5 flex flex-col justify-between gap-4 cursor-pointer group"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${badge.cls}`}>
+                        {badge.text}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(e, task.id, task.title)}
+                        disabled={deletingId === task.id}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 opacity-70 group-hover:opacity-100 transition"
+                        title="删除任务"
+                      >
+                        {deletingId === task.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+
+                    <h3 className="font-bold text-slate-900 line-clamp-1 group-hover:text-indigo-700 transition">
+                      {task.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                      {task.prompt_text}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2">
+                      <div>
+                        <div className="text-[11px] text-slate-500">总篇数</div>
+                        <div className="text-sm font-bold text-slate-900 flex items-center justify-center gap-1">
+                          <Users className="w-3.5 h-3.5 text-slate-400" />
+                          {stats.total_count}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-slate-500">人工标杆</div>
+                        <div className="text-sm font-bold text-amber-600">{stats.human_count}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-slate-500">均分 /25</div>
+                        <div className="text-sm font-bold text-indigo-600">
+                          {stats.avg_score !== null ? stats.avg_score : '—'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        {stats.graded_count === stats.total_count && stats.total_count > 0 ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Clock className="w-3.5 h-3.5" />
+                        )}
+                        已批 {stats.graded_count}/{stats.total_count} 篇
+                      </span>
+                      <span>{new Date(task.updated_at).toLocaleDateString('zh-CN')}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
