@@ -5,6 +5,21 @@ export interface User {
   created_at: string;
 }
 
+export interface BalanceInfo {
+  currency: string;
+  total_balance: string;
+  granted_balance: string;
+  topped_up_balance: string;
+}
+
+export interface BalanceResponse {
+  ok: boolean;
+  supported: boolean;
+  is_available?: boolean;
+  balances: BalanceInfo[];
+  message: string;
+}
+
 export interface UserSettings {
   base_url: string;
   has_api_key: boolean;

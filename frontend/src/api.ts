@@ -1,4 +1,4 @@
-import type { Essay, GradingTask, RubricSpec, SamplePrompt, User, UserSettings } from './types';
+import type { BalanceResponse, Essay, GradingTask, RubricSpec, SamplePrompt, User, UserSettings } from './types';
 
 class ApiError extends Error {
   status: number;
@@ -78,6 +78,11 @@ export const api = {
       model?: string;
       supported_reasoning_efforts?: string[];
     }>('/api/settings/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getBalance: (payload: { base_url?: string; api_key?: string } = {}) =>
+    request<BalanceResponse>('/api/settings/balance', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

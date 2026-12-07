@@ -8,6 +8,7 @@ import logging
 import re
 from typing import Any
 
+import httpx
 from openai import APIConnectionError, APIError, APITimeoutError, AsyncOpenAI, AuthenticationError, RateLimitError
 
 from backend.auth import utc_now_iso
@@ -333,6 +334,67 @@ async def test_llm_connection(base_url: str, api_key: str, model: str) -> dict[s
         return {"ok": False, "message": f"测试失败：{exc}", "supported_reasoning_efforts": []}
     finally:
         await client.close()
+
+
+async def query_account_balance(base_url: str, api_key: str) -> dict[str, Any]:
+    """Query account balance via DeepSeek-compatible GET /user/balance endpoint."""
+    clean_key = (api_key or "").strip()
+    if not clean_key:
+        return {"ok": False, "supported": False, "message": "未配置 API Key", "balances": []}
+
+    root_url = normalize_base_url(base_url)
+    candidate_urls = [f"{root_url}/user/balance"]
+    if root_url.endswith("/v1"):
+        candidate_urls.append(f"{root_url[:-3].rstrip('/')}/user/balance")
+
+    headers = {"Authorization": f"Bearer {clean_key}", "Accept": "application/json"}
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as http:
+            resp = None
+            for url in candidate_urls:
+                resp = await http.get(url, headers=headers)
+                if resp.status_code != 404:
+                    break
+
+            assert resp is not None
+            if resp.status_code == 401:
+                return {"ok": False, "supported": True, "message": "API Key 认证失败 (401)", "balances": []}
+            if resp.status_code in (404, 405, 501):
+                return {"ok": False, "supported": False, "message": "当前接口不支持余额查询", "balances": []}
+            if resp.status_code >= 400:
+                return {
+                    "ok": False,
+                    "supported": False,
+                    "message": f"余额查询失败 (HTTP {resp.status_code})",
+                    "balances": [],
+                }
+
+            data = resp.json()
+            raw_infos = data.get("balance_infos")
+            if not isinstance(raw_infos, list):
+                return {"ok": False, "supported": False, "message": "当前接口返回格式不支持余额解析", "balances": []}
+
+            balances = []
+            for item in raw_infos:
+                if not isinstance(item, dict):
+                    continue
+                balances.append(
+                    {
+                        "currency": str(item.get("currency") or "CNY"),
+                        "total_balance": str(item.get("total_balance") or "0.00"),
+                        "granted_balance": str(item.get("granted_balance") or "0.00"),
+                        "topped_up_balance": str(item.get("topped_up_balance") or "0.00"),
+                    }
+                )
+            return {
+                "ok": True,
+                "supported": True,
+                "is_available": bool(data.get("is_available", False)),
+                "balances": balances,
+                "message": "查询成功",
+            }
+    except Exception as exc:
+        return {"ok": False, "supported": False, "message": f"余额查询异常：{exc}", "balances": []}
 
 
 async def grade_single_essay(

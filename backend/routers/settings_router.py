@@ -19,7 +19,7 @@ from backend.config import (
     MIN_TIMEOUT_SECONDS,
 )
 from backend.db import get_db
-from backend.llm_grader import normalize_base_url, test_llm_connection
+from backend.llm_grader import normalize_base_url, query_account_balance, test_llm_connection
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -231,3 +231,19 @@ async def test_connection(payload: TestConnectionRequest, user: dict = Depends(g
         finally:
             await db2.close()
     return result
+
+
+@router.post("/balance")
+async def get_balance(payload: TestConnectionRequest, user: dict = Depends(get_current_user)) -> dict:
+    db = await get_db()
+    try:
+        cur = await db.execute("SELECT base_url, api_key FROM user_settings WHERE user_id = ?", (user["id"],))
+        row = await cur.fetchone()
+        base_url = normalize_base_url(
+            payload.base_url if payload.base_url else (row["base_url"] if row else DEFAULT_BASE_URL)
+        )
+        api_key = (payload.api_key or "").strip() or (row["api_key"] if row else "")
+    finally:
+        await db.close()
+
+    return await query_account_balance(base_url=base_url, api_key=api_key)

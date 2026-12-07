@@ -176,6 +176,43 @@ def test_settings_defaults_masking_and_test_connection(client: TestClient):
     assert t_res["supported_reasoning_efforts"] == ["none", "low", "high", "max"]
     assert client.get("/api/settings").json()["available_reasoning_efforts"] == ["none", "low", "high", "max"]
 
+    # Balance query endpoint returns DeepSeek balance_infos cleanly
+    import httpx
+
+    class FakeHttpClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, headers=None):
+            req = httpx.Request("GET", url)
+            return httpx.Response(
+                200,
+                request=req,
+                json={
+                    "is_available": True,
+                    "balance_infos": [
+                        {
+                            "currency": "CNY",
+                            "total_balance": "110.00",
+                            "granted_balance": "10.00",
+                            "topped_up_balance": "100.00",
+                        }
+                    ],
+                },
+            )
+
+    with patch("backend.llm_grader.httpx.AsyncClient", FakeHttpClient):
+        b_res = client.post("/api/settings/balance", json={}).json()
+    assert b_res["ok"] is True
+    assert b_res["is_available"] is True
+    assert b_res["balances"][0]["total_balance"] == "110.00"
+
 
 def test_full_workflow_upload_random_calibrate_and_parallel_ai(client: TestClient):
     # 1. Login & set API key
