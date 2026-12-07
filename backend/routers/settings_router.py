@@ -18,6 +18,7 @@ from backend.config import (
     MAX_TIMEOUT_SECONDS,
     MIN_TIMEOUT_SECONDS,
 )
+from backend.crypto import decrypt_secret, encrypt_secret
 from backend.db import get_db
 from backend.llm_grader import normalize_base_url, query_account_balance, test_llm_connection
 
@@ -95,7 +96,7 @@ async def get_settings(user: dict = Depends(get_current_user)) -> dict:
         else:
             row_dict = dict(row)
             base_url = row_dict.get("base_url") or DEFAULT_BASE_URL
-            api_key = row_dict.get("api_key") or ""
+            api_key = decrypt_secret(row_dict.get("api_key"))
             model = row_dict.get("model") or DEFAULT_MODEL
             concurrency = int(row_dict.get("concurrency") or DEFAULT_CONCURRENCY)
             request_timeout = int(row_dict.get("request_timeout") or DEFAULT_TIMEOUT_SECONDS)
@@ -136,7 +137,7 @@ async def update_settings(payload: SettingsUpdateRequest, user: dict = Depends(g
             (user["id"],),
         )
         existing = await cur.fetchone()
-        current_key = existing["api_key"] if existing else ""
+        current_key = decrypt_secret(existing["api_key"]) if existing else ""
         existing_efforts = _parse_efforts_json(existing["available_reasoning_efforts"] if existing else "[]")
 
         if payload.clear_api_key:
@@ -178,7 +179,7 @@ async def update_settings(payload: SettingsUpdateRequest, user: dict = Depends(g
             (
                 user["id"],
                 base_url,
-                new_key,
+                encrypt_secret(new_key),
                 model,
                 concurrency,
                 request_timeout,
@@ -214,7 +215,7 @@ async def test_connection(payload: TestConnectionRequest, user: dict = Depends(g
             payload.base_url if payload.base_url else (row["base_url"] if row else DEFAULT_BASE_URL)
         )
         model = (payload.model or (row["model"] if row else DEFAULT_MODEL) or DEFAULT_MODEL).strip()
-        api_key = (payload.api_key or "").strip() or (row["api_key"] if row else "")
+        api_key = (payload.api_key or "").strip() or (decrypt_secret(row["api_key"]) if row else "")
     finally:
         await db.close()
 
@@ -242,7 +243,7 @@ async def get_balance(payload: TestConnectionRequest, user: dict = Depends(get_c
         base_url = normalize_base_url(
             payload.base_url if payload.base_url else (row["base_url"] if row else DEFAULT_BASE_URL)
         )
-        api_key = (payload.api_key or "").strip() or (row["api_key"] if row else "")
+        api_key = (payload.api_key or "").strip() or (decrypt_secret(row["api_key"]) if row else "")
     finally:
         await db.close()
 

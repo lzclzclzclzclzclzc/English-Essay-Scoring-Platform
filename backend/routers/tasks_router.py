@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from backend import config
 from backend.auth import get_current_user, utc_now_iso
+from backend.crypto import decrypt_secret
 from backend.db import get_db
 from backend.image_utils import infer_student_label, process_and_save_upload, rotate_saved_image
 from backend.llm_grader import is_batch_running, start_batch_grading_task
@@ -729,7 +730,8 @@ async def start_ai_grading(
         # Ensure user configured API key
         s_cur = await db.execute("SELECT api_key FROM user_settings WHERE user_id = ?", (user["id"],))
         s_row = await s_cur.fetchone()
-        if not s_row or not (s_row["api_key"] or "").strip():
+        saved_api_key = decrypt_secret(s_row["api_key"]).strip() if s_row else ""
+        if not s_row or not saved_api_key:
             raise HTTPException(
                 status_code=400,
                 detail="尚未配置 API Key，请先在右上角“模型配置”中填写 API Key（Base URL 默认为 DeepSeek）。",

@@ -10,9 +10,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import aiosqlite
-from fastapi import Cookie, Depends, Header, HTTPException, Request, status
+from fastapi import Cookie, Header, HTTPException, Request, status
 
 from backend.config import DEFAULT_BASE_URL, DEFAULT_CONCURRENCY, DEFAULT_MODEL, SESSION_COOKIE_NAME, SESSION_TTL_DAYS
+from backend.crypto import hash_session_token
 from backend.db import get_db
 
 
@@ -98,11 +99,12 @@ async def authenticate_user(db: aiosqlite.Connection, username: str, password: s
 async def create_session(db: aiosqlite.Connection, user_id: str) -> str:
     """Create a persistent session token."""
     token = secrets.token_urlsafe(32)
+    token_hash = hash_session_token(token)
     now = datetime.now(timezone.utc)
     expires = now + timedelta(days=SESSION_TTL_DAYS)
     await db.execute(
         "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, now.isoformat(), expires.isoformat()),
+        (token_hash, user_id, now.isoformat(), expires.isoformat()),
     )
     # Prune expired sessions opportunistically
     await db.execute("DELETE FROM sessions WHERE expires_at < ?", (now.isoformat(),))
@@ -111,7 +113,7 @@ async def create_session(db: aiosqlite.Connection, user_id: str) -> str:
 
 
 async def delete_session(db: aiosqlite.Connection, token: str) -> None:
-    await db.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    await db.execute("DELETE FROM sessions WHERE token = ?", (hash_session_token(token),))
     await db.commit()
 
 
@@ -134,6 +136,7 @@ async def get_current_user(
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="未登录或登录已过期")
 
+    token_hash = hash_session_token(token)
     db = await get_db()
     try:
         now = utc_now_iso()
@@ -144,12 +147,12 @@ async def get_current_user(
             JOIN users u ON u.id = s.user_id
             WHERE s.token = ?
             """,
-            (token,),
+            (token_hash,),
         )
         row = await cursor.fetchone()
         if not row or row["expires_at"] < now:
             if row:
-                await db.execute("DELETE FROM sessions WHERE token = ?", (token,))
+                await db.execute("DELETE FROM sessions WHERE token = ?", (token_hash,))
                 await db.commit()
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="会话已失效，请重新登录")
 

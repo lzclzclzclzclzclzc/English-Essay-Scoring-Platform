@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
+
 import aiosqlite
 
 from backend import config
+from backend.crypto import ENC_PREFIX, encrypt_secret
 
 DEFAULT_BASE_URL = config.DEFAULT_BASE_URL
 DEFAULT_CONCURRENCY = config.DEFAULT_CONCURRENCY
@@ -128,6 +131,18 @@ async def init_db() -> None:
                 "ALTER TABLE user_settings ADD COLUMN available_reasoning_efforts TEXT NOT NULL DEFAULT '[]'"
             )
 
+        # Encrypt any legacy plaintext api_key entries in user_settings
+        key_cur = await db.execute(
+            "SELECT user_id, api_key FROM user_settings WHERE api_key != '' AND api_key NOT LIKE ?",
+            (f"{ENC_PREFIX}%",),
+        )
+        for user_id, raw_key in await key_cur.fetchall():
+            if raw_key and not raw_key.startswith(ENC_PREFIX):
+                await db.execute(
+                    "UPDATE user_settings SET api_key = ? WHERE user_id = ?",
+                    (encrypt_secret(raw_key), user_id),
+                )
+
         # Recover any interrupted 'ai_grading'/'ai_queued' rows from an ungraceful shutdown
         await db.execute(
             "UPDATE essays SET status = 'pending', error_message = '' WHERE status IN ('ai_queued', 'ai_grading')"
@@ -136,3 +151,7 @@ async def init_db() -> None:
             "UPDATE grading_tasks SET ai_job_status = 'idle' WHERE ai_job_status = 'running'"
         )
         await db.commit()
+    try:
+        os.chmod(config.DB_PATH, 0o600)
+    except OSError:
+        pass

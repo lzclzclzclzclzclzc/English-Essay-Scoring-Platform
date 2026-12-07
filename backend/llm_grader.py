@@ -21,6 +21,7 @@ from backend.config import (
     MAX_TIMEOUT_SECONDS,
     MIN_TIMEOUT_SECONDS,
 )
+from backend.crypto import decrypt_secret
 from backend.db import get_db
 from backend.image_utils import encode_image_for_llm
 from backend.rubric import build_rubric_prompt_text, compute_band
@@ -527,7 +528,8 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
 
         settings_cur = await db.execute("SELECT * FROM user_settings WHERE user_id = ?", (user_id,))
         settings_row = await settings_cur.fetchone()
-        if not settings_row or not (settings_row["api_key"] or "").strip():
+        api_key = decrypt_secret(settings_row["api_key"]).strip() if settings_row else ""
+        if not settings_row or not api_key:
             await db.execute(
                 "UPDATE grading_tasks SET ai_job_status = 'partial_failed', ai_job_error = ?, updated_at = ? WHERE id = ?",
                 ("尚未配置 API Key，请前往右上角配置页面填写后重试。", utc_now_iso(), task_id),
@@ -536,7 +538,6 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
             return
 
         base_url = normalize_base_url(settings_row["base_url"])
-        api_key = settings_row["api_key"].strip()
         model = (settings_row["model"] or DEFAULT_MODEL).strip()
         concurrency = max(1, min(MAX_CONCURRENCY, int(settings_row["concurrency"] or DEFAULT_CONCURRENCY)))
         raw_timeout = settings_row["request_timeout"] if "request_timeout" in settings_row.keys() else DEFAULT_TIMEOUT_SECONDS
