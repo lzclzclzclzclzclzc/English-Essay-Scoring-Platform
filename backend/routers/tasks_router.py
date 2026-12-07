@@ -283,8 +283,9 @@ async def delete_task(task_id: str, user: dict = Depends(get_current_user)) -> d
     finally:
         await db.close()
 
+    upload_root = config.UPLOAD_DIR.resolve()
     task_dir = (config.UPLOAD_DIR / task_id).resolve()
-    if str(task_dir).startswith(str(config.UPLOAD_DIR.resolve())) and task_dir.exists():
+    if task_dir != upload_root and task_dir.is_relative_to(upload_root) and task_dir.exists():
         shutil.rmtree(task_dir, ignore_errors=True)
     return {"ok": True}
 
@@ -356,8 +357,9 @@ async def get_essay_image(
         row = await cur.fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="作文不存在")
+        upload_root = config.UPLOAD_DIR.resolve()
         full_path = (config.UPLOAD_DIR / row["image_path"]).resolve()
-        if not str(full_path).startswith(str(config.UPLOAD_DIR.resolve())) or not full_path.exists():
+        if not full_path.is_relative_to(upload_root) or not full_path.exists():
             raise HTTPException(status_code=404, detail="作文图片文件已丢失")
         return FileResponse(full_path, media_type=row["mime_type"], headers={"Cache-Control": "no-store"})
     finally:
@@ -418,8 +420,9 @@ async def delete_essay(
     finally:
         await db.close()
 
+    upload_root = config.UPLOAD_DIR.resolve()
     full_path = (config.UPLOAD_DIR / rel_path).resolve()
-    if str(full_path).startswith(str(config.UPLOAD_DIR.resolve())) and full_path.exists():
+    if full_path.is_relative_to(upload_root) and full_path.exists():
         full_path.unlink(missing_ok=True)
     return {"ok": True}
 

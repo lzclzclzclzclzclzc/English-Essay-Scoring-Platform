@@ -83,8 +83,9 @@ def process_and_save_upload(
 
 def rotate_saved_image(rel_path: str, angle_cw: int = 90) -> tuple[int, int]:
     """Physically rotate a stored essay image clockwise by 90/180/270 degrees."""
+    upload_root = config.UPLOAD_DIR.resolve()
     full_path = (config.UPLOAD_DIR / rel_path).resolve()
-    if not str(full_path).startswith(str(config.UPLOAD_DIR.resolve())) or not full_path.exists():
+    if not full_path.is_relative_to(upload_root) or not full_path.exists():
         raise HTTPException(status_code=404, detail="图片文件不存在")
 
     angle_cw = angle_cw % 360
@@ -108,8 +109,9 @@ def rotate_saved_image(rel_path: str, angle_cw: int = 90) -> tuple[int, int]:
 
 def encode_image_for_llm(rel_path: str, max_side: int = 2048, max_bytes: int = 3_500_000) -> str:
     """Return a data:image/...;base64,... URI optimized for multimodal LLM handwriting recognition."""
+    upload_root = config.UPLOAD_DIR.resolve()
     full_path = (config.UPLOAD_DIR / rel_path).resolve()
-    if not str(full_path).startswith(str(config.UPLOAD_DIR.resolve())) or not full_path.exists():
+    if not full_path.is_relative_to(upload_root) or not full_path.exists():
         raise FileNotFoundError(f"Essay image not found: {rel_path}")
 
     raw = full_path.read_bytes()

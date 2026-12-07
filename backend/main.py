@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import socket
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -93,8 +92,9 @@ if FRONTEND_DIST_DIR.exists() and (FRONTEND_DIST_DIR / "index.html").exists():
     async def serve_spa(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="API route not found")
-        candidate = (FRONTEND_DIST_DIR / full_path).resolve()
-        if full_path and str(candidate).startswith(str(FRONTEND_DIST_DIR)) and candidate.is_file():
+        base_dir = FRONTEND_DIST_DIR.resolve()
+        candidate = (base_dir / full_path).resolve()
+        if full_path and candidate.is_relative_to(base_dir) and candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(FRONTEND_DIST_DIR / "index.html")
 
