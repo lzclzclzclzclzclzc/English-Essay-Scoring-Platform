@@ -150,13 +150,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {tasks.map((task) => {
               const stats = task.stats;
               const isRunning = Boolean(task.is_batch_running || task.ai_job_status === 'running');
+              const derivedStage = isRunning
+                ? 'ai_grading'
+                : task.ai_job_status === 'completed' ||
+                  (stats.total_count > 0 && stats.graded_count === stats.total_count)
+                ? 'completed'
+                : stats.ai_count > 0
+                ? 'ai_grading'
+                : stats.human_count > 0 || task.stage === 'calibrate'
+                ? 'calibrate'
+                : stats.total_count > 0 || task.stage === 'upload'
+                ? 'upload'
+                : 'prompt';
               const badge =
                 !isRunning && stats.failed_count > 0
                   ? {
                       text: `有${stats.failed_count}篇批改失败`,
                       cls: 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
                     }
-                  : STAGE_LABEL[task.stage] || STAGE_LABEL.prompt;
+                  : STAGE_LABEL[derivedStage] || STAGE_LABEL.prompt;
               return (
                 <div
                   key={task.id}

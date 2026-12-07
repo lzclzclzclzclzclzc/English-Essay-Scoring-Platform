@@ -21,19 +21,31 @@ import { Stepper, type WorkflowStep } from './components/Stepper';
 import { ThemeToggle, useTheme } from './components/ThemeToggle';
 import type { GradingTask, RubricSpec, User, UserSettings } from './types';
 
+const STAGE_RANK: Record<string, number> = {
+  prompt: 0,
+  upload: 1,
+  calibrate: 2,
+  ai_grading: 3,
+  completed: 4,
+};
+
 function inferStepFromTask(task: GradingTask): WorkflowStep {
   const count = task.stats?.total_count || 0;
   const humanCount = task.stats?.human_count || 0;
-  if (task.stage === 'ai_grading' || task.stage === 'completed') {
+  if (
+    task.stage === 'ai_grading' ||
+    task.stage === 'completed' ||
+    task.ai_job_status === 'completed' ||
+    task.ai_job_status === 'partial_failed' ||
+    task.is_batch_running ||
+    (count > 0 && humanCount > 0 && task.stats.ai_count > 0)
+  ) {
     return 'results';
   }
-  if (task.stage === 'calibrate' && count > 0) {
+  if (count > 0 && (task.stage === 'calibrate' || humanCount > 0)) {
     return 'calibrate';
   }
-  if (count > 0 && humanCount > 0 && (task.stats.ai_count > 0 || task.is_batch_running)) {
-    return 'results';
-  }
-  if (task.stage === 'upload') {
+  if (task.stage === 'upload' || count > 0) {
     return 'upload';
   }
   return 'prompt';
@@ -179,7 +191,10 @@ export function App() {
             ? 'completed'
             : 'ai_grading'
           : nextStep;
-      if (activeTask.stage !== mappedStage && nextStep !== 'results') {
+      const currentRank = STAGE_RANK[activeTask.stage] ?? 0;
+      const nextRank = STAGE_RANK[mappedStage] ?? 0;
+      // Only advance persisted stage forward; never downgrade when viewing earlier steps
+      if (nextRank > currentRank && nextStep !== 'results') {
         try {
           const res = await api.updateTask(activeTask.id, { stage: mappedStage });
           handleTaskUpdated(res.task);
