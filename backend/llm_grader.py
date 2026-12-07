@@ -244,9 +244,7 @@ def normalize_grading_result(raw: dict[str, Any]) -> dict[str, Any]:
     organization = _num("organization_score", 3.0, 0.0, 5.0)
     total = _round_half(max(0.0, min(25.0, content + language + organization)))
 
-    band = str(raw.get("band") or "").strip().upper()
-    if band not in ("A", "B", "C", "D", "E"):
-        band = compute_band(total)
+    band = compute_band(total)
 
     def _str_list(key: str) -> list[str]:
         val = raw.get(key)
