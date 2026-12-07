@@ -50,18 +50,52 @@ def select_calibration_examples(human_essays: list[dict[str, Any]], max_examples
     return [sorted_essays[i] for i in indices]
 
 
+def _round_half(value: float) -> float:
+    return round(value * 2.0) / 2.0
+
+
+def _synthesize_subscores(total: float) -> tuple[float, float, float]:
+    """Synthesize 0.5-step (content, language, organization) subscores summing to total."""
+    normalized_total = _round_half(max(0.0, min(25.0, total)))
+    target_steps = int(round(normalized_total * 2.0))
+    caps = [20, 20, 10]
+    steps = [
+        min(caps[0], max(0, int(round(_round_half(normalized_total * 0.4) * 2.0)))),
+        min(caps[1], max(0, int(round(_round_half(normalized_total * 0.4) * 2.0)))),
+        min(caps[2], max(0, int(round(_round_half(normalized_total * 0.2) * 2.0)))),
+    ]
+    idx = 0
+    while sum(steps) != target_steps:
+        if sum(steps) < target_steps:
+            if steps[idx] < caps[idx]:
+                steps[idx] += 1
+        else:
+            if steps[idx] > 0:
+                steps[idx] -= 1
+        idx = (idx + 1) % 3
+    return steps[0] / 2.0, steps[1] / 2.0, steps[2] / 2.0
+
+
 def _format_human_calibration_json(essay: dict[str, Any]) -> str:
     """Serialize a human-graded anchor essay into the expected JSON calibration format."""
-    total = float(essay.get("total_score") or 0.0)
+    raw_total = float(essay.get("total_score") or 0.0)
+    total = _round_half(max(0.0, min(25.0, raw_total)))
     content = essay.get("content_score")
     language = essay.get("language_score")
     org = essay.get("organization_score")
+    if content is not None and language is not None and org is not None:
+        content_val = _round_half(float(content))
+        language_val = _round_half(float(language))
+        org_val = _round_half(float(org))
+    else:
+        content_val, language_val, org_val = _synthesize_subscores(total)
+
     payload = {
         "transcription": essay.get("transcription") or "(人工标杆样本以教师评分与评语为准)",
         "word_count_estimate": essay.get("word_count_estimate") or 135,
-        "content_score": float(content) if content is not None else round(total * 0.4, 1),
-        "language_score": float(language) if language is not None else round(total * 0.4, 1),
-        "organization_score": float(org) if org is not None else round(total * 0.2, 1),
+        "content_score": content_val,
+        "language_score": language_val,
+        "organization_score": org_val,
         "total_score": total,
         "band": essay.get("band") or compute_band(total),
         "comment": essay.get("comment") or "",
@@ -193,10 +227,6 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
             return parsed
 
     raise ValueError(f"无法解析模型返回的 JSON：{text[:200]}")
-
-
-def _round_half(value: float) -> float:
-    return round(value * 2.0) / 2.0
 
 
 def normalize_grading_result(raw: dict[str, Any]) -> dict[str, Any]:
