@@ -161,6 +161,54 @@ async def _build_task_detail(db: Any, task_id: str, user_id: str) -> dict[str, A
     return task
 
 
+def _empty_stats() -> dict[str, Any]:
+    return {
+        "total_count": 0,
+        "pending_count": 0,
+        "human_count": 0,
+        "ai_count": 0,
+        "queued_count": 0,
+        "grading_count": 0,
+        "failed_count": 0,
+        "graded_count": 0,
+        "avg_score": None,
+        "max_score": None,
+        "min_score": None,
+        "avg_content": None,
+        "avg_language": None,
+        "avg_organization": None,
+        "band_distribution": {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0},
+    }
+
+
+def _stats_from_agg_row(row: Any) -> dict[str, Any]:
+    human_count = int(row["human_count"] or 0)
+    ai_count = int(row["ai_count"] or 0)
+    return {
+        "total_count": int(row["total_count"] or 0),
+        "pending_count": int(row["pending_count"] or 0),
+        "human_count": human_count,
+        "ai_count": ai_count,
+        "queued_count": int(row["queued_count"] or 0),
+        "grading_count": int(row["grading_count"] or 0),
+        "failed_count": int(row["failed_count"] or 0),
+        "graded_count": human_count + ai_count,
+        "avg_score": round(float(row["avg_score"]), 2) if row["avg_score"] is not None else None,
+        "max_score": float(row["max_score"]) if row["max_score"] is not None else None,
+        "min_score": float(row["min_score"]) if row["min_score"] is not None else None,
+        "avg_content": round(float(row["avg_content"]), 2) if row["avg_content"] is not None else None,
+        "avg_language": round(float(row["avg_language"]), 2) if row["avg_language"] is not None else None,
+        "avg_organization": round(float(row["avg_organization"]), 2) if row["avg_organization"] is not None else None,
+        "band_distribution": {
+            "A": int(row["band_a"] or 0),
+            "B": int(row["band_b"] or 0),
+            "C": int(row["band_c"] or 0),
+            "D": int(row["band_d"] or 0),
+            "E": int(row["band_e"] or 0),
+        },
+    }
+
+
 @router.get("/rubric")
 async def get_rubric() -> dict[str, Any]:
     return {"rubric": SHANGHAI_RUBRIC_SPEC, "samples": SAMPLE_PROMPTS}
@@ -175,14 +223,47 @@ async def list_tasks(user: dict = Depends(get_current_user)) -> dict[str, Any]:
             (user["id"],),
         )
         rows = [dict(r) for r in await cur.fetchall()]
-        results = []
+        if not rows:
+            return {"tasks": []}
+
+        stats_cur = await db.execute(
+            """
+            SELECT
+                e.task_id,
+                COUNT(*) AS total_count,
+                SUM(CASE WHEN e.status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
+                SUM(CASE WHEN e.status = 'human_graded' THEN 1 ELSE 0 END) AS human_count,
+                SUM(CASE WHEN e.status = 'ai_graded' THEN 1 ELSE 0 END) AS ai_count,
+                SUM(CASE WHEN e.status = 'ai_queued' THEN 1 ELSE 0 END) AS queued_count,
+                SUM(CASE WHEN e.status = 'ai_grading' THEN 1 ELSE 0 END) AS grading_count,
+                SUM(CASE WHEN e.status = 'failed' THEN 1 ELSE 0 END) AS failed_count,
+                AVG(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.total_score END) AS avg_score,
+                MAX(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.total_score END) AS max_score,
+                MIN(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.total_score END) AS min_score,
+                AVG(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.content_score END) AS avg_content,
+                AVG(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.language_score END) AS avg_language,
+                AVG(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL THEN e.organization_score END) AS avg_organization,
+                SUM(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL AND (e.band = 'A' OR (e.band = '' AND e.total_score >= 21)) THEN 1 ELSE 0 END) AS band_a,
+                SUM(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL AND (e.band = 'B' OR (e.band = '' AND e.total_score >= 17 AND e.total_score < 21)) THEN 1 ELSE 0 END) AS band_b,
+                SUM(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL AND (e.band = 'C' OR (e.band = '' AND e.total_score >= 13 AND e.total_score < 17)) THEN 1 ELSE 0 END) AS band_c,
+                SUM(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL AND (e.band = 'D' OR (e.band = '' AND e.total_score >= 8 AND e.total_score < 13)) THEN 1 ELSE 0 END) AS band_d,
+                SUM(CASE WHEN e.status IN ('human_graded', 'ai_graded') AND e.total_score IS NOT NULL AND (e.band = 'E' OR (e.band = '' AND e.total_score < 8)) THEN 1 ELSE 0 END) AS band_e
+            FROM essays e
+            JOIN grading_tasks t ON t.id = e.task_id
+            WHERE t.user_id = ?
+            GROUP BY e.task_id
+            """,
+            (user["id"],),
+        )
+        stats_by_task = {
+            r["task_id"]: _stats_from_agg_row(r)
+            for r in await stats_cur.fetchall()
+        }
+
         for t in rows:
-            e_cur = await db.execute("SELECT * FROM essays WHERE task_id = ?", (t["id"],))
-            essays = [_serialize_essay(r) for r in await e_cur.fetchall()]
-            t["stats"] = _compute_stats(essays)
+            t["stats"] = stats_by_task.get(t["id"]) or _empty_stats()
             t["is_batch_running"] = is_batch_running(t["id"])
-            results.append(t)
-        return {"tasks": results}
+        return {"tasks": rows}
     finally:
         await db.close()
 
