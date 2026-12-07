@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import type { UserSettings } from '../types';
+import { NumberInput } from './NumberInput';
 
 interface SettingsModalProps {
   open: boolean;
@@ -268,17 +269,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose, onS
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   并发数（1–30）
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={1}
                   max={30}
                   step={1}
+                  snapStep={1}
+                  emptyFallback={5}
                   value={concurrency}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setConcurrency(Number.isNaN(v) ? 1 : Math.min(30, Math.max(0, v)));
-                  }}
-                  onBlur={() => setConcurrency((c) => Math.min(30, Math.max(1, Math.round(c || 5))))}
+                  onChange={setConcurrency}
+                  aria-label="并发数"
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
                 />
                 <p className="mt-1 text-xs text-slate-500">同时批改的作文数量，最高 30</p>
@@ -289,17 +288,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose, onS
                   <Clock className="w-3.5 h-3.5 text-slate-400" />
                   单篇超时（秒）
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={30}
                   max={3600}
                   step={30}
+                  snapStep={1}
+                  emptyFallback={600}
                   value={requestTimeout}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setRequestTimeout(Number.isNaN(v) ? 600 : v);
-                  }}
-                  onBlur={() => setRequestTimeout((t) => Math.min(3600, Math.max(30, Math.round(t || 600))))}
+                  onChange={setRequestTimeout}
+                  aria-label="单篇超时"
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
                 />
                 <p className="mt-1 text-xs text-slate-500">

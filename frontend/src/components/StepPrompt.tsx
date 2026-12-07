@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen, Loader2 } from 'lucide-react';
+import { BookOpen, Loader2, ArrowRight } from 'lucide-react';
+import { NumberInput } from './NumberInput';
 
 interface StepPromptProps {
   initialValues?: {
@@ -129,21 +130,27 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
                 建议词数范围
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <NumberInput
                   min={30}
                   max={500}
+                  step={10}
+                  snapStep={1}
+                  emptyFallback={120}
                   value={wordMin}
-                  onChange={(e) => setWordMin(Number(e.target.value))}
+                  onChange={setWordMin}
+                  aria-label="最少词数"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
                 />
                 <span className="text-slate-400">–</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={50}
                   max={800}
+                  step={10}
+                  snapStep={1}
+                  emptyFallback={150}
                   value={wordMax}
-                  onChange={(e) => setWordMax(Number(e.target.value))}
+                  onChange={setWordMax}
+                  aria-label="最多词数"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
                 />
               </div>

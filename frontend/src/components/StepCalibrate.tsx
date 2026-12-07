@@ -13,6 +13,7 @@ import { api } from '../api';
 import { BAND_META, computeBandLocal } from '../rubricData';
 import type { Essay, GradingTask } from '../types';
 import { ImageViewer } from './ImageViewer';
+import { NumberInput } from './NumberInput';
 
 interface StepCalibrateProps {
   task: GradingTask;
@@ -52,16 +53,6 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
   const [orgScore, setOrgScore] = useState<number>(3.5);
   const [directTotal, setDirectTotal] = useState<number>(19);
   const [comment, setComment] = useState<string>('');
-
-  const clampScoreInput = (raw: string, max: number): number => {
-    const num = Number(raw);
-    if (Number.isNaN(num)) return 0;
-    return Math.min(max, Math.max(0, num));
-  };
-
-  const snapHalf = (val: number, max: number): number => {
-    return Math.min(max, Math.max(0, Math.round(val * 2) / 2));
-  };
 
   const computedTotal = directMode
     ? directTotal
@@ -396,14 +387,14 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
                       <span>内容 Content (满分 10)</span>
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           max={10}
                           step={0.5}
+                          snapStep={0.5}
+                          emptyFallback={0}
                           value={contentScore}
-                          onChange={(e) => setContentScore(clampScoreInput(e.target.value, 10))}
-                          onBlur={() => setContentScore((v) => snapHalf(v, 10))}
+                          onChange={setContentScore}
                           aria-label="内容分数"
                           className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
                         />
@@ -425,14 +416,14 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
                       <span>语言 Language (满分 10)</span>
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           max={10}
                           step={0.5}
+                          snapStep={0.5}
+                          emptyFallback={0}
                           value={languageScore}
-                          onChange={(e) => setLanguageScore(clampScoreInput(e.target.value, 10))}
-                          onBlur={() => setLanguageScore((v) => snapHalf(v, 10))}
+                          onChange={setLanguageScore}
                           aria-label="语言分数"
                           className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
                         />
@@ -454,14 +445,14 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
                       <span>组织结构 Organization (满分 5)</span>
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           max={5}
                           step={0.5}
+                          snapStep={0.5}
+                          emptyFallback={0}
                           value={orgScore}
-                          onChange={(e) => setOrgScore(clampScoreInput(e.target.value, 5))}
-                          onBlur={() => setOrgScore((v) => snapHalf(v, 5))}
+                          onChange={setOrgScore}
                           aria-label="组织结构分数"
                           className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
                         />
@@ -489,13 +480,15 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
               ) : (
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center justify-between gap-4">
                   <label className="text-sm font-semibold text-slate-700">直接输入总分 (0–25)：</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
                     max={25}
                     step={0.5}
+                    snapStep={0.5}
+                    emptyFallback={0}
                     value={directTotal}
-                    onChange={(e) => setDirectTotal(Math.min(25, Math.max(0, Number(e.target.value))))}
+                    onChange={setDirectTotal}
+                    aria-label="直接总分"
                     className="w-28 rounded-xl border border-slate-300 px-3 py-2 text-center text-lg font-bold text-indigo-700 bg-white"
                   />
                 </div>

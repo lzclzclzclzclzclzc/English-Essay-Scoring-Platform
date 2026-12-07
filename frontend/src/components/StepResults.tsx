@@ -16,6 +16,7 @@ import { api } from '../api';
 import { BAND_META, computeBandLocal } from '../rubricData';
 import type { Essay, GradingTask } from '../types';
 import { ImageViewer } from './ImageViewer';
+import { NumberInput } from './NumberInput';
 
 interface StepResultsProps {
   task: GradingTask;
@@ -533,37 +534,43 @@ export const StepResults: React.FC<StepResultsProps> = ({
                       <div className="grid grid-cols-3 gap-3">
                         <div>
                           <label className="block text-xs text-slate-600 mb-1">内容 (0–10)</label>
-                          <input
-                            type="number"
+                          <NumberInput
                             min={0}
                             max={10}
                             step={0.5}
+                            snapStep={0.5}
+                            emptyFallback={0}
                             value={editContent}
-                            onChange={(e) => setEditContent(Number(e.target.value))}
+                            onChange={setEditContent}
+                            aria-label="编辑内容分"
                             className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
                           />
                         </div>
                         <div>
                           <label className="block text-xs text-slate-600 mb-1">语言 (0–10)</label>
-                          <input
-                            type="number"
+                          <NumberInput
                             min={0}
                             max={10}
                             step={0.5}
+                            snapStep={0.5}
+                            emptyFallback={0}
                             value={editLang}
-                            onChange={(e) => setEditLang(Number(e.target.value))}
+                            onChange={setEditLang}
+                            aria-label="编辑语言分"
                             className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
                           />
                         </div>
                         <div>
                           <label className="block text-xs text-slate-600 mb-1">结构 (0–5)</label>
-                          <input
-                            type="number"
+                          <NumberInput
                             min={0}
                             max={5}
                             step={0.5}
+                            snapStep={0.5}
+                            emptyFallback={0}
                             value={editOrg}
-                            onChange={(e) => setEditOrg(Number(e.target.value))}
+                            onChange={setEditOrg}
+                            aria-label="编辑结构分"
                             className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
                           />
                         </div>
@@ -571,13 +578,15 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     ) : (
                       <div>
                         <label className="block text-xs text-slate-600 mb-1">总分 (0–25)</label>
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           max={25}
                           step={0.5}
+                          snapStep={0.5}
+                          emptyFallback={0}
                           value={editTotal}
-                          onChange={(e) => setEditTotal(Number(e.target.value))}
+                          onChange={setEditTotal}
+                          aria-label="编辑总分"
                           className="w-32 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
                         />
                       </div>
