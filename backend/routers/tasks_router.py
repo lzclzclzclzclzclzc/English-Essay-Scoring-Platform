@@ -432,7 +432,8 @@ async def upload_essays(
                         raise HTTPException(status_code=400, detail=f"图片 {orig_name} 超过 20MB 限制")
                 raw = bytes(buf)
 
-                rel_path, mime_type, width, height = process_and_save_upload(
+                rel_path, mime_type, width, height = await asyncio.to_thread(
+                    process_and_save_upload,
                     raw_bytes=raw,
                     original_filename=orig_name,
                     task_id=task_id,
@@ -521,7 +522,7 @@ async def rotate_essay(
         if not row:
             raise HTTPException(status_code=404, detail="作文不存在")
 
-        width, height = rotate_saved_image(row["image_path"], angle_cw=payload.angle_cw)
+        width, height = await asyncio.to_thread(rotate_saved_image, row["image_path"], angle_cw=payload.angle_cw)
         new_rot = (int(row["rotation_deg"] or 0) + payload.angle_cw) % 360
         await db.execute(
             "UPDATE essays SET width = ?, height = ?, rotation_deg = ? WHERE id = ?",

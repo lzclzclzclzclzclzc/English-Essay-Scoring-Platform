@@ -121,8 +121,14 @@ def build_grading_messages(
     calibration_essays: list[dict[str, Any]],
     target_essay: dict[str, Any],
     include_calibration_images: bool = True,
+    preencoded_images: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Construct multimodal few-shot messages combining Shanghai rubric + human examples + target image."""
+    def _get_encoded_image(image_path: str) -> str:
+        if preencoded_images is not None and image_path in preencoded_images:
+            return preencoded_images[image_path]
+        return encode_image_for_llm(image_path)
+
     system_prompt = build_rubric_prompt_text(
         prompt_text=task["prompt_text"],
         rubric_notes=task.get("rubric_notes", ""),
@@ -135,7 +141,7 @@ def build_grading_messages(
 
     if include_calibration_images:
         for idx, anchor in enumerate(selected, start=1):
-            anchor_data_uri = encode_image_for_llm(anchor["image_path"])
+            anchor_data_uri = _get_encoded_image(anchor["image_path"])
             score_desc = f"总分 {anchor['total_score']}/25"
             if anchor.get("content_score") is not None:
                 score_desc += (
@@ -182,7 +188,7 @@ def build_grading_messages(
             )
         calibration_intro = "\n".join(summary_lines) + "\n\n请对齐以上标杆尺度，批改以下待评作文图片。"
 
-    target_data_uri = encode_image_for_llm(target_essay["image_path"])
+    target_data_uri = _get_encoded_image(target_essay["image_path"])
     messages.append(
         {
             "role": "user",
@@ -443,12 +449,25 @@ async def grade_single_essay(
     calibration_essays: list[dict[str, Any]],
     target_essay: dict[str, Any],
     reasoning_effort: str = "",
+    calibration_image_cache: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Call multimodal LLM with retries and compatibility fallbacks for one essay."""
     include_images = True
     use_json_format = True
     use_reasoning_effort = bool((reasoning_effort or "").strip())
     last_error: Exception | None = None
+
+    preencoded_images: dict[str, str] = dict(calibration_image_cache) if calibration_image_cache is not None else {}
+    if calibration_image_cache is None and include_images and calibration_essays:
+        for anchor in select_calibration_examples(calibration_essays, max_examples=5):
+            anchor_path = anchor["image_path"]
+            if anchor_path not in preencoded_images:
+                preencoded_images[anchor_path] = await asyncio.to_thread(encode_image_for_llm, anchor_path)
+
+    target_path = target_essay["image_path"]
+    if target_path not in preencoded_images:
+        target_uri = await asyncio.to_thread(encode_image_for_llm, target_path)
+        preencoded_images[target_path] = target_uri
 
     for attempt in range(3):
         try:
@@ -457,6 +476,7 @@ async def grade_single_essay(
                 calibration_essays=calibration_essays,
                 target_essay=target_essay,
                 include_calibration_images=include_images,
+                preencoded_images=preencoded_images,
             )
             # Do not set max_tokens so thinking/reasoning models are never truncated mid-JSON
             kwargs: dict[str, Any] = {
@@ -610,6 +630,15 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
         )
         await db.commit()
 
+        selected_anchors = select_calibration_examples(calibration_essays, max_examples=5)
+        calibration_image_cache: dict[str, str] = {}
+        for anchor in selected_anchors:
+            anchor_path = anchor["image_path"]
+            if anchor_path not in calibration_image_cache:
+                calibration_image_cache[anchor_path] = await asyncio.to_thread(
+                    encode_image_for_llm, anchor_path
+                )
+
         client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=float(request_timeout), max_retries=0)
         semaphore = asyncio.Semaphore(concurrency)
         db_lock = asyncio.Lock()
@@ -630,6 +659,7 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
                         calibration_essays=calibration_essays,
                         target_essay=essay,
                         reasoning_effort=reasoning_effort,
+                        calibration_image_cache=calibration_image_cache,
                     )
                     now = utc_now_iso()
                     async with db_lock:

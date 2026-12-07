@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
@@ -62,7 +63,7 @@ async def create_user(
     user_id = str(uuid.uuid4())
     now = utc_now_iso()
     final_display = (display_name or "").strip() or clean_username
-    pw_hash = hash_password(password)
+    pw_hash = await asyncio.to_thread(hash_password, password)
 
     await db.execute(
         "INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -86,7 +87,7 @@ async def authenticate_user(db: aiosqlite.Connection, username: str, password: s
         (username.strip(),),
     )
     row = await cursor.fetchone()
-    if not row or not verify_password(password, row["password_hash"]):
+    if not row or not await asyncio.to_thread(verify_password, password, row["password_hash"]):
         return None
     return {
         "id": row["id"],
