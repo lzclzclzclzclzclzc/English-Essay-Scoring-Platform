@@ -671,9 +671,26 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
                     return False
 
         outcomes = await asyncio.gather(*(_process_one(t) for t in targets))
-        has_failures = not all(outcomes)
-        final_job_status = "partial_failed" if has_failures else "completed"
-        final_stage = "completed" if not has_failures else "ai_grading"
+        status_cur = await db.execute(
+            "SELECT status, COUNT(*) AS cnt FROM essays WHERE task_id = ? GROUP BY status",
+            (task_id,),
+        )
+        status_counts = {r["status"]: int(r["cnt"]) for r in await status_cur.fetchall()}
+        has_failed = (not all(outcomes)) or (status_counts.get("failed", 0) > 0)
+        has_unfinished = (
+            status_counts.get("pending", 0)
+            + status_counts.get("ai_queued", 0)
+            + status_counts.get("ai_grading", 0)
+        ) > 0
+        if has_failed:
+            final_job_status = "partial_failed"
+            final_stage = "ai_grading"
+        elif has_unfinished:
+            final_job_status = "idle"
+            final_stage = "ai_grading"
+        else:
+            final_job_status = "completed"
+            final_stage = "completed"
         await db.execute(
             "UPDATE grading_tasks SET stage = ?, ai_job_status = ?, updated_at = ? WHERE id = ?",
             (final_stage, final_job_status, utc_now_iso(), task_id),
