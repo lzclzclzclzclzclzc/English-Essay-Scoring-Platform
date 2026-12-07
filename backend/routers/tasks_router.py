@@ -9,6 +9,7 @@ import json
 import random
 import shutil
 import uuid
+from pathlib import Path
 from urllib.parse import quote
 from typing import Any
 
@@ -306,36 +307,58 @@ async def upload_essays(
         existing_cnt = int((await count_cur.fetchone())["cnt"])
 
         uploaded: list[dict[str, Any]] = []
+        saved_paths: list[Path] = []
+        upload_root = config.UPLOAD_DIR.resolve()
         now = utc_now_iso()
 
-        for idx, file in enumerate(files, start=1):
-            raw = await file.read()
-            essay_id = str(uuid.uuid4())
-            orig_name = file.filename or f"essay_{existing_cnt + idx}.jpg"
-            rel_path, mime_type, width, height = process_and_save_upload(
-                raw_bytes=raw,
-                original_filename=orig_name,
-                task_id=task_id,
-                essay_id=essay_id,
-            )
-            label = infer_student_label(orig_name, existing_cnt + idx)
-            await db.execute(
-                """
-                INSERT INTO essays (
-                    id, task_id, student_label, original_filename, image_path,
-                    mime_type, width, height, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-                """,
-                (essay_id, task_id, label, orig_name, rel_path, mime_type, width, height, now),
-            )
-            e_cur = await db.execute("SELECT * FROM essays WHERE id = ?", (essay_id,))
-            uploaded.append(_serialize_essay(await e_cur.fetchone()))
+        try:
+            for idx, file in enumerate(files, start=1):
+                essay_id = str(uuid.uuid4())
+                orig_name = file.filename or f"essay_{existing_cnt + idx}.jpg"
+                buf = bytearray()
+                while True:
+                    chunk = await file.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                    if len(buf) > config.MAX_IMAGE_SIZE_BYTES:
+                        raise HTTPException(status_code=400, detail=f"图片 {orig_name} 超过 20MB 限制")
+                raw = bytes(buf)
 
-        await db.execute(
-            "UPDATE grading_tasks SET updated_at = ? WHERE id = ?",
-            (now, task_id),
-        )
-        await db.commit()
+                rel_path, mime_type, width, height = process_and_save_upload(
+                    raw_bytes=raw,
+                    original_filename=orig_name,
+                    task_id=task_id,
+                    essay_id=essay_id,
+                )
+                saved_paths.append((config.UPLOAD_DIR / rel_path).resolve())
+                label = infer_student_label(orig_name, existing_cnt + idx)
+                await db.execute(
+                    """
+                    INSERT INTO essays (
+                        id, task_id, student_label, original_filename, image_path,
+                        mime_type, width, height, status, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+                    """,
+                    (essay_id, task_id, label, orig_name, rel_path, mime_type, width, height, now),
+                )
+                e_cur = await db.execute("SELECT * FROM essays WHERE id = ?", (essay_id,))
+                uploaded.append(_serialize_essay(await e_cur.fetchone()))
+
+            await db.execute(
+                "UPDATE grading_tasks SET updated_at = ? WHERE id = ?",
+                (now, task_id),
+            )
+            await db.commit()
+        except Exception:
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+            for p in saved_paths:
+                if p != upload_root and p.is_relative_to(upload_root):
+                    p.unlink(missing_ok=True)
+            raise
         return {"uploaded": uploaded, "task": await _build_task_detail(db, task_id, user["id"])}
     finally:
         await db.close()
