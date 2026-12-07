@@ -21,7 +21,14 @@ from backend import config
 from backend.auth import get_current_user, utc_now_iso
 from backend.crypto import decrypt_secret
 from backend.db import get_db
-from backend.image_utils import infer_student_label, process_and_save_upload, rotate_saved_image
+from backend.image_utils import (
+    get_image_version,
+    get_or_create_thumbnail,
+    infer_student_label,
+    process_and_save_upload,
+    remove_thumbnail,
+    rotate_saved_image,
+)
 from backend.llm_grader import cancel_batch_task, get_task_lock, is_batch_running, start_batch_grading_task
 from backend.rubric import SAMPLE_PROMPTS, SHANGHAI_RUBRIC_SPEC, compute_band
 
@@ -89,7 +96,9 @@ def _serialize_essay(row: Any) -> dict[str, Any]:
 
     d["strengths"] = strengths
     d["improvements"] = improvements
-    d["image_url"] = f"/api/tasks/{d['task_id']}/essays/{d['id']}/image?r={d.get('rotation_deg', 0)}"
+    ver = get_image_version(d.get("image_path", ""), fallback=str(d.get("rotation_deg", 0)))
+    d["image_url"] = f"/api/tasks/{d['task_id']}/essays/{d['id']}/image?v={ver}"
+    d["thumb_url"] = f"/api/tasks/{d['task_id']}/essays/{d['id']}/image?thumb=1&v={ver}"
     return d
 
 
@@ -372,10 +381,15 @@ async def delete_task(task_id: str, user: dict = Depends(get_current_user)) -> d
 
     db = await get_db()
     try:
+        e_cur = await db.execute("SELECT image_path FROM essays WHERE task_id = ?", (task_id,))
+        essay_paths = [r["image_path"] for r in await e_cur.fetchall()]
         await db.execute("DELETE FROM grading_tasks WHERE id = ? AND user_id = ?", (task_id, user["id"]))
         await db.commit()
     finally:
         await db.close()
+
+    for rel_p in essay_paths:
+        remove_thumbnail(rel_p)
 
     upload_root = config.UPLOAD_DIR.resolve()
     task_dir = (config.UPLOAD_DIR / task_id).resolve()
@@ -461,6 +475,7 @@ async def upload_essays(
 async def get_essay_image(
     task_id: str,
     essay_id: str,
+    thumb: bool = Query(default=False),
     user: dict = Depends(get_current_user),
 ) -> FileResponse:
     db = await get_db()
@@ -473,11 +488,15 @@ async def get_essay_image(
         row = await cur.fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="作文不存在")
+        cache_headers = {"Cache-Control": "private, max-age=3600"}
+        if thumb:
+            thumb_path = await asyncio.to_thread(get_or_create_thumbnail, row["image_path"])
+            return FileResponse(thumb_path, media_type="image/jpeg", headers=cache_headers)
         upload_root = config.UPLOAD_DIR.resolve()
         full_path = (config.UPLOAD_DIR / row["image_path"]).resolve()
         if not full_path.is_relative_to(upload_root) or not full_path.exists():
             raise HTTPException(status_code=404, detail="作文图片文件已丢失")
-        return FileResponse(full_path, media_type=row["mime_type"], headers={"Cache-Control": "no-store"})
+        return FileResponse(full_path, media_type=row["mime_type"], headers=cache_headers)
     finally:
         await db.close()
 
@@ -544,6 +563,7 @@ async def delete_essay(
     full_path = (config.UPLOAD_DIR / rel_path).resolve()
     if full_path.is_relative_to(upload_root) and full_path.exists():
         full_path.unlink(missing_ok=True)
+    remove_thumbnail(rel_path)
     return {"ok": True}
 
 

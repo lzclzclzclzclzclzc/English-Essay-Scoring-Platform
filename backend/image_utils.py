@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
+import os
 import re
+import tempfile
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -139,3 +142,64 @@ def encode_image_for_llm(rel_path: str, max_side: int = 2048, max_bytes: int = 3
 
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
         return f"data:image/jpeg;base64,{b64}"
+
+
+def _resolve_upload_image(rel_path: str) -> Path | None:
+    """Resolve rel_path inside UPLOAD_DIR and return it if it points to an existing file."""
+    if not rel_path:
+        return None
+    upload_root = config.UPLOAD_DIR.resolve()
+    full_path = (config.UPLOAD_DIR / rel_path).resolve()
+    if not full_path.is_relative_to(upload_root) or not full_path.exists() or not full_path.is_file():
+        return None
+    return full_path
+
+
+def _thumbnail_path(rel_path: str) -> Path:
+    """Return the deterministic cache path under UPLOAD_DIR/_thumbs for rel_path."""
+    thumb_dir = config.UPLOAD_DIR / "_thumbs"
+    digest = hashlib.sha256(rel_path.encode("utf-8")).hexdigest()[:32]
+    return thumb_dir / f"{digest}.jpg"
+
+
+def get_or_create_thumbnail(rel_path: str, max_side: int = 420) -> Path:
+    """Return a cached JPEG thumbnail for rel_path, regenerating if missing or stale."""
+    full_path = _resolve_upload_image(rel_path)
+    if full_path is None:
+        raise HTTPException(status_code=404, detail="作文图片文件已丢失")
+
+    thumb_path = _thumbnail_path(rel_path)
+    src_mtime_ns = full_path.stat().st_mtime_ns
+    if thumb_path.exists() and thumb_path.stat().st_mtime_ns >= src_mtime_ns:
+        return thumb_path
+
+    thumb_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=thumb_path.parent, prefix=f"{thumb_path.stem}.", suffix=".tmp")
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        with Image.open(full_path) as img:
+            working = img.convert("RGB") if img.mode != "RGB" else img.copy()
+            working.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            working.save(tmp_path, format="JPEG", quality=82, optimize=True)
+        os.replace(tmp_path, thumb_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+    return thumb_path
+
+
+def remove_thumbnail(rel_path: str) -> None:
+    """Delete the cached thumbnail for rel_path if present."""
+    if not rel_path:
+        return
+    _thumbnail_path(rel_path).unlink(missing_ok=True)
+
+
+def get_image_version(rel_path: str, fallback: str = "0") -> str:
+    """Return the source image's mtime_ns as a cache-busting version string."""
+    full_path = _resolve_upload_image(rel_path)
+    if full_path is None:
+        return fallback
+    return str(full_path.stat().st_mtime_ns)

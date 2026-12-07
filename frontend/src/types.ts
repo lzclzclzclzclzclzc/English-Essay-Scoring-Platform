@@ -57,6 +57,7 @@ export interface Essay {
   student_label: string;
   original_filename: string;
   image_url: string;
+  thumb_url?: string;
   mime_type: string;
   width: number;
   height: number;

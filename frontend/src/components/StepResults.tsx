@@ -405,7 +405,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
             >
               <div className="p-4 flex gap-3.5">
                 <img
-                  src={essay.image_url}
+                  src={essay.thumb_url || essay.image_url}
                   alt={essay.student_label}
                   className="w-20 h-26 object-cover rounded-xl border border-slate-200 dark:border-neutral-700 shrink-0 bg-slate-100 dark:bg-neutral-900"
                   loading="lazy"

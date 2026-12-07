@@ -195,7 +195,7 @@ export const StepUpload: React.FC<StepUploadProps> = ({ task, onTaskUpdated, onN
               >
                 <div className="relative aspect-[3/4] bg-slate-100 dark:bg-neutral-900 overflow-hidden">
                   <img
-                    src={essay.image_url}
+                    src={essay.thumb_url || essay.image_url}
                     alt={essay.student_label}
                     className="w-full h-full object-cover"
                     loading="lazy"
