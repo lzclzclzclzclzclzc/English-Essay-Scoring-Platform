@@ -25,11 +25,11 @@ interface DashboardProps {
 }
 
 const STAGE_LABEL: Record<string, { text: string; cls: string }> = {
-  prompt: { text: '1. 编写题目', cls: 'bg-slate-100 text-slate-700' },
-  upload: { text: '2. 上传作文', cls: 'bg-sky-50 text-sky-700 border border-sky-200' },
-  calibrate: { text: '3. 人工校准', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
-  ai_grading: { text: '4. AI 并行批改中', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
-  completed: { text: '批改完成', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+  prompt: { text: '1. 编写题目', cls: 'bg-slate-100 text-slate-700 dark:bg-neutral-700 dark:text-neutral-200' },
+  upload: { text: '2. 上传作文', cls: 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800' },
+  calibrate: { text: '3. 人工校准', cls: 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' },
+  ai_grading: { text: '4. AI 并行批改中', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800' },
+  completed: { text: '批改完成', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' },
 };
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -91,19 +91,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center gap-2 text-emerald-700 font-semibold text-sm">
+        <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold text-sm">
             <Wifi className="w-4 h-4" />
             局域网共享访问地址
           </div>
           {lanUrls.length > 0 ? (
             <div className="space-y-1.5">
-              <p className="text-xs text-slate-500">同一 Wi-Fi / 局域网下的电脑、iPad 或手机可直接打开或拍照上传：</p>
+              <p className="text-xs text-slate-500 dark:text-neutral-400">同一 Wi-Fi / 局域网下的电脑、iPad 或手机可直接打开或拍照上传：</p>
               <div className="space-y-1">
                 {lanUrls.map((url) => (
                   <div
                     key={url}
-                    className="font-mono text-xs bg-slate-100 text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 break-all"
+                    className="font-mono text-xs bg-slate-100 dark:bg-neutral-900 text-slate-800 dark:text-neutral-200 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 break-all"
                   >
                     {url}
                   </div>
@@ -111,7 +111,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-500">服务已绑定 0.0.0.0，可通过本机局域网 IP 端口访问。</p>
+            <p className="text-xs text-slate-500 dark:text-neutral-400">服务已绑定 0.0.0.0，可通过本机局域网 IP 端口访问。</p>
           )}
         </div>
       </div>
@@ -119,21 +119,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Task List */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-800">我的批改任务 ({tasks.length})</h2>
+          <h2 className="text-base font-bold text-slate-800 dark:text-neutral-100">我的批改任务 ({tasks.length})</h2>
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 flex items-center justify-center gap-2 text-slate-500">
+          <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-12 flex items-center justify-center gap-2 text-slate-500 dark:text-neutral-400">
             <Loader2 className="w-5 h-5 animate-spin" />
             加载任务列表中...
           </div>
         ) : tasks.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+          <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-dashed border-slate-300 dark:border-neutral-600 p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
               <FileText className="w-6 h-6" />
             </div>
-            <div className="text-slate-800 font-semibold">还没有批改任务</div>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+            <div className="text-slate-800 dark:text-neutral-100 font-semibold">还没有批改任务</div>
+            <p className="text-sm text-slate-500 dark:text-neutral-400 max-w-md mx-auto">
               点击上方“新建批改任务”，录入英语作文题目并上传学生手写照片，即可体验上海高考评分标准驱动的人机协同批改。
             </p>
             <button
@@ -154,14 +154,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 !isRunning && stats.failed_count > 0
                   ? {
                       text: `有${stats.failed_count}篇批改失败`,
-                      cls: 'bg-rose-50 text-rose-700 border border-rose-200',
+                      cls: 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
                     }
                   : STAGE_LABEL[task.stage] || STAGE_LABEL.prompt;
               return (
                 <div
                   key={task.id}
                   onClick={() => onOpenTask(task.id)}
-                  className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition p-5 flex flex-col justify-between gap-4 cursor-pointer group"
+                  className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-md transition p-5 flex flex-col justify-between gap-4 cursor-pointer group"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -172,7 +172,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         type="button"
                         onClick={(e) => handleDelete(e, task.id, task.title)}
                         disabled={deletingId === task.id}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 opacity-70 group-hover:opacity-100 transition"
+                        className="p-1.5 rounded-lg text-slate-400 dark:text-neutral-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 opacity-70 group-hover:opacity-100 transition"
                         title="删除任务"
                       >
                         {deletingId === task.id ? (
@@ -183,36 +183,36 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </button>
                     </div>
 
-                    <h3 className="font-bold text-slate-900 line-clamp-1 group-hover:text-indigo-700 transition">
+                    <h3 className="font-bold text-slate-900 dark:text-neutral-100 line-clamp-1 group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition">
                       {task.title}
                     </h3>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
                       {task.prompt_text}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2">
+                  <div className="pt-3 border-t border-slate-100 dark:border-neutral-700 space-y-2">
+                    <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-neutral-900/70 rounded-xl p-2">
                       <div>
-                        <div className="text-[11px] text-slate-500">总篇数</div>
-                        <div className="text-sm font-bold text-slate-900 flex items-center justify-center gap-1">
-                          <Users className="w-3.5 h-3.5 text-slate-400" />
+                        <div className="text-[11px] text-slate-500 dark:text-neutral-400">总篇数</div>
+                        <div className="text-sm font-bold text-slate-900 dark:text-neutral-100 flex items-center justify-center gap-1">
+                          <Users className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500" />
                           {stats.total_count}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-slate-500">人工标杆</div>
-                        <div className="text-sm font-bold text-amber-600">{stats.human_count}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-neutral-400">人工标杆</div>
+                        <div className="text-sm font-bold text-amber-600 dark:text-amber-400">{stats.human_count}</div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-slate-500">均分 /25</div>
-                        <div className="text-sm font-bold text-indigo-600">
+                        <div className="text-[11px] text-slate-500 dark:text-neutral-400">均分 /25</div>
+                        <div className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
                           {stats.avg_score !== null ? stats.avg_score : '—'}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-neutral-500">
                       <span className="inline-flex items-center gap-1">
                         {stats.graded_count === stats.total_count && stats.total_count > 0 ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />

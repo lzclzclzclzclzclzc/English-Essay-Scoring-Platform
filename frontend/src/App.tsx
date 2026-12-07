@@ -18,6 +18,7 @@ import { StepPrompt } from './components/StepPrompt';
 import { StepResults } from './components/StepResults';
 import { StepUpload } from './components/StepUpload';
 import { Stepper, type WorkflowStep } from './components/Stepper';
+import { ThemeToggle, useTheme } from './components/ThemeToggle';
 import type { GradingTask, RubricSpec, User, UserSettings } from './types';
 
 function inferStepFromTask(task: GradingTask): WorkflowStep {
@@ -39,6 +40,7 @@ function inferStepFromTask(task: GradingTask): WorkflowStep {
 }
 
 export function App() {
+  const { theme, toggleTheme } = useTheme();
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
@@ -190,28 +192,28 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400 gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-indigo-600 dark:text-indigo-400" />
         正在初始化平台...
       </div>
     );
   }
 
   if (!user) {
-    return <AuthPage onSuccess={handleLoginSuccess} lanUrls={lanUrls} />;
+    return <AuthPage onSuccess={handleLoginSuccess} lanUrls={lanUrls} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 flex flex-col transition-colors duration-200">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
+      <header className="sticky top-0 z-30 bg-white dark:bg-neutral-800 border-b border-slate-200 dark:border-neutral-700 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {view !== 'dashboard' && (
               <button
                 type="button"
                 onClick={handleBackToDashboard}
-                className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition cursor-pointer"
+                className="p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-600 dark:text-neutral-300 transition cursor-pointer"
                 title="返回任务列表"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -227,14 +229,14 @@ export function App() {
                 <BookOpenCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-neutral-100 truncate">
                   {view === 'task' && activeTask
                     ? activeTask.title
                     : view === 'new_task'
                     ? '新建英语作文批改任务'
                     : '上海高考英语作文智能批改平台'}
                 </div>
-                <div className="text-[11px] text-slate-500 hidden sm:block truncate">
+                <div className="text-[11px] text-slate-500 dark:text-neutral-400 hidden sm:block truncate">
                   {settings?.model
                     ? `模型：${settings.model} · 接口：${settings.base_url}`
                     : '上海高考 25 分制评分标准'}
@@ -244,12 +246,14 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+
             <button
               type="button"
               onClick={() => setRubricOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 text-xs font-medium text-slate-700 dark:text-neutral-200 cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+              <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               评分标准
             </button>
 
@@ -258,8 +262,8 @@ export function App() {
               onClick={() => setSettingsOpen(true)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                 settings?.has_api_key
-                  ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                  : 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800'
+                  ? 'border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200'
+                  : 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300'
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -269,15 +273,15 @@ export function App() {
               )}
             </button>
 
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">
-              <UserIcon className="w-3.5 h-3.5 text-slate-500" />
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-neutral-700 text-slate-700 dark:text-neutral-200 text-xs font-medium">
+              <UserIcon className="w-3.5 h-3.5 text-slate-500 dark:text-neutral-400" />
               <span>{user.display_name}</span>
             </div>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 transition cursor-pointer"
+              className="p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:border-rose-200 dark:hover:border-rose-800 hover:text-rose-700 dark:hover:text-rose-300 text-slate-600 dark:text-neutral-300 transition cursor-pointer"
               title="退出登录"
             >
               <LogOut className="w-4 h-4" />

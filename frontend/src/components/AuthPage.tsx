@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { BookOpenCheck, Lock, UserCheck, UserPlus, Sparkles, Wifi } from 'lucide-react';
 import { api } from '../api';
 import type { User } from '../types';
+import { ThemeToggle, type Theme } from './ThemeToggle';
 
 interface AuthPageProps {
   onSuccess: (user: User) => void;
   lanUrls: string[];
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
+export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls, theme, onToggleTheme }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +37,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex flex-col justify-center px-4 py-10">
+    <div className="relative min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-800 flex flex-col justify-center px-4 py-10">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </div>
       <div className="max-w-5xl w-full mx-auto grid md:grid-cols-2 gap-8 items-center">
         {/* Left Branding Panel */}
         <div className="text-white space-y-6 px-2">
@@ -83,8 +89,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
         </div>
 
         {/* Right Auth Card */}
-        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 border border-slate-100">
-          <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
+        <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl p-6 sm:p-8 border border-slate-100 dark:border-neutral-700">
+          <div className="flex rounded-xl bg-slate-100 dark:bg-neutral-900 p-1 mb-6">
             <button
               type="button"
               onClick={() => {
@@ -93,8 +99,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
               }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-lg transition ${
                 mode === 'login'
-                  ? 'bg-white text-indigo-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-neutral-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
               }`}
             >
               <UserCheck className="w-4 h-4" />
@@ -108,8 +114,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
               }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-lg transition ${
                 mode === 'register'
-                  ? 'bg-white text-indigo-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-neutral-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
               }`}
             >
               <UserPlus className="w-4 h-4" />
@@ -119,7 +125,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">用户名</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-neutral-300 mb-1.5">用户名</label>
               <input
                 type="text"
                 required
@@ -128,14 +134,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="请输入账号名（如 teacher_wang）"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
               />
             </div>
 
             {mode === 'register' && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  教师称呼 / 显示名称 <span className="text-slate-400 font-normal">(可选)</span>
+                <label className="block text-sm font-medium text-slate-700 dark:text-neutral-300 mb-1.5">
+                  教师称呼 / 显示名称 <span className="text-slate-400 dark:text-neutral-500 font-normal">(可选)</span>
                 </label>
                 <input
                   type="text"
@@ -143,15 +149,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="例如：王老师"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                  className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">密码</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-neutral-300 mb-1.5">密码</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-neutral-500 absolute left-3.5 top-3" />
                 <input
                   type="password"
                   required
@@ -159,13 +165,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'register' ? '请设置至少 6 位密码' : '请输入登录密码'}
-                  className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                  className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 pl-10 pr-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-sm">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 text-sm">
                 {error}
               </div>
             )}
@@ -179,7 +185,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, lanUrls }) => {
             </button>
           </form>
 
-          <p className="mt-5 text-xs text-slate-500 text-center">
+          <p className="mt-5 text-xs text-slate-500 dark:text-neutral-400 text-center">
             {mode === 'login'
               ? '首次使用？点击上方“注册新账号”即可创建教师专属工作区。'
               : '注册后可在右上角“模型配置”设置 DeepSeek Base URL 与 API Key。'}

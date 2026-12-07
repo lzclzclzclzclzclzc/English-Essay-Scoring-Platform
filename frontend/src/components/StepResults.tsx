@@ -211,7 +211,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
       )}
 
       {(task.ai_job_error || error) && (
-        <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800 flex items-start gap-2">
+        <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-300 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
           <span>{error || task.ai_job_error}</span>
         </div>
@@ -219,59 +219,59 @@ export const StepResults: React.FC<StepResultsProps> = ({
 
       {/* Summary Stats & Band Distribution */}
       <div className="grid lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div className="lg:col-span-8 bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
           <div>
-            <div className="text-xs text-slate-500">已批改 / 总篇数</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-1">
+            <div className="text-xs text-slate-500 dark:text-neutral-400">已批改 / 总篇数</div>
+            <div className="text-2xl font-extrabold text-slate-900 dark:text-neutral-100 mt-1">
               {stats.graded_count}
-              <span className="text-sm font-normal text-slate-400"> / {stats.total_count}</span>
+              <span className="text-sm font-normal text-slate-400 dark:text-neutral-500"> / {stats.total_count}</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
               人工标杆 {stats.human_count} · AI {stats.ai_count}
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">班级平均分</div>
-            <div className="text-2xl font-extrabold text-indigo-600 mt-1">
+            <div className="text-xs text-slate-500 dark:text-neutral-400">班级平均分</div>
+            <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">
               {stats.avg_score !== null ? stats.avg_score : '—'}
-              <span className="text-sm font-normal text-slate-400"> / 25</span>
+              <span className="text-sm font-normal text-slate-400 dark:text-neutral-500"> / 25</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
               最高 {stats.max_score ?? '—'} · 最低 {stats.min_score ?? '—'}
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">内容均分</div>
-            <div className="text-2xl font-extrabold text-slate-800 mt-1">
+            <div className="text-xs text-slate-500 dark:text-neutral-400">内容均分</div>
+            <div className="text-2xl font-extrabold text-slate-800 dark:text-neutral-100 mt-1">
               {stats.avg_content ?? '—'}
-              <span className="text-sm font-normal text-slate-400"> / 10</span>
+              <span className="text-sm font-normal text-slate-400 dark:text-neutral-500"> / 10</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">满分 10 分</div>
+            <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">满分 10 分</div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">语言均分</div>
-            <div className="text-2xl font-extrabold text-slate-800 mt-1">
+            <div className="text-xs text-slate-500 dark:text-neutral-400">语言均分</div>
+            <div className="text-2xl font-extrabold text-slate-800 dark:text-neutral-100 mt-1">
               {stats.avg_language ?? '—'}
-              <span className="text-sm font-normal text-slate-400"> / 10</span>
+              <span className="text-sm font-normal text-slate-400 dark:text-neutral-500"> / 10</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">满分 10 分</div>
+            <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">满分 10 分</div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">组织结构均分</div>
-            <div className="text-2xl font-extrabold text-slate-800 mt-1">
+            <div className="text-xs text-slate-500 dark:text-neutral-400">组织结构均分</div>
+            <div className="text-2xl font-extrabold text-slate-800 dark:text-neutral-100 mt-1">
               {stats.avg_organization ?? '—'}
-              <span className="text-sm font-normal text-slate-400"> / 5</span>
+              <span className="text-sm font-normal text-slate-400 dark:text-neutral-500"> / 5</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">满分 5 分</div>
+            <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">满分 5 分</div>
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-2.5">
-          <div className="text-xs font-bold text-slate-700">上海高考档次分布 (A–E)</div>
+        <div className="lg:col-span-4 bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-2.5">
+          <div className="text-xs font-bold text-slate-700 dark:text-neutral-200">上海高考档次分布 (A–E)</div>
           <div className="grid grid-cols-5 gap-2 items-end h-20 pt-2">
             {(['A', 'B', 'C', 'D', 'E'] as const).map((band) => {
               const cnt = stats.band_distribution[band] || 0;
@@ -279,14 +279,14 @@ export const StepResults: React.FC<StepResultsProps> = ({
               const hPct = Math.round((cnt / maxBand) * 100);
               return (
                 <div key={band} className="flex flex-col items-center gap-1 h-full justify-end">
-                  <span className="text-[11px] font-bold text-slate-700">{cnt}</span>
-                  <div className="w-full bg-slate-100 rounded-t-md h-12 flex items-end overflow-hidden">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-neutral-200">{cnt}</span>
+                  <div className="w-full bg-slate-100 dark:bg-neutral-900 rounded-t-md h-12 flex items-end overflow-hidden">
                     <div
                       className={`w-full ${BAND_META[band].colorClass} rounded-t-md transition-all`}
                       style={{ height: `${cnt > 0 ? Math.max(18, hPct) : 0}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-600">{band}档</span>
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-neutral-400">{band}档</span>
                 </div>
               );
             })}
@@ -295,7 +295,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
       </div>
 
       {/* Action Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
             { id: 'all', label: `全部 (${essays.length})` },
@@ -311,7 +311,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 filter === tab.id
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-slate-100 dark:bg-neutral-700 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-600'
               }`}
             >
               {tab.label}
@@ -321,7 +321,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="ml-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 bg-white"
+            className="ml-1 rounded-lg border border-slate-200 dark:border-neutral-600 px-2.5 py-1.5 text-xs text-slate-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 outline-none"
           >
             <option value="default">按上传顺序</option>
             <option value="score_desc">总分从高到低</option>
@@ -333,7 +333,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
           <button
             type="button"
             onClick={onBackToCalibrate}
-            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 text-xs font-medium text-slate-700 dark:text-neutral-200 cursor-pointer"
           >
             补充人工标杆
           </button>
@@ -361,7 +361,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                   void triggerBatch({ regrade_all_ai: true });
                 }
               }}
-              className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               重批全部 AI 作文
@@ -386,53 +386,53 @@ export const StepResults: React.FC<StepResultsProps> = ({
             <div
               key={essay.id}
               onClick={() => openModal(essay)}
-              className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md transition overflow-hidden flex flex-col cursor-pointer"
+              className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md transition overflow-hidden flex flex-col cursor-pointer"
             >
               <div className="p-4 flex gap-3.5">
                 <img
                   src={essay.image_url}
                   alt={essay.student_label}
-                  className="w-20 h-26 object-cover rounded-xl border border-slate-200 shrink-0 bg-slate-100"
+                  className="w-20 h-26 object-cover rounded-xl border border-slate-200 dark:border-neutral-700 shrink-0 bg-slate-100 dark:bg-neutral-900"
                   loading="lazy"
                 />
 
                 <div className="min-w-0 flex-1 flex flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-bold text-slate-900 truncate">{essay.student_label}</h4>
+                      <h4 className="font-bold text-slate-900 dark:text-neutral-100 truncate">{essay.student_label}</h4>
                       {essay.total_score !== null ? (
                         <div className="text-right shrink-0">
-                          <span className="text-xl font-extrabold text-indigo-700">{essay.total_score}</span>
-                          <span className="text-xs text-slate-400">/25</span>
+                          <span className="text-xl font-extrabold text-indigo-700 dark:text-indigo-400">{essay.total_score}</span>
+                          <span className="text-xs text-slate-400 dark:text-neutral-500">/25</span>
                         </div>
                       ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
                       {essay.status === 'human_graded' && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold">
                           人工标杆
                         </span>
                       )}
                       {essay.status === 'ai_graded' && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold">
                           {essay.grader_type === 'ai_edited' ? 'AI批改 · 师调' : 'AI 批改'}
                         </span>
                       )}
                       {essay.status === 'ai_grading' && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold inline-flex items-center gap-1">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-semibold inline-flex items-center gap-1">
                           <Loader2 className="w-3 h-3 animate-spin" />
                           批改中
                         </span>
                       )}
                       {essay.status === 'ai_queued' && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 inline-flex items-center gap-1">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-neutral-700 text-slate-600 dark:text-neutral-300 inline-flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           排队中
                         </span>
                       )}
                       {essay.status === 'failed' && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold">
                           批改失败
                         </span>
                       )}
@@ -445,7 +445,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                   </div>
 
                   {essay.total_score !== null && (
-                    <div className="text-[11px] text-slate-500 mt-2 flex gap-2">
+                    <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-2 flex gap-2">
                       <span>内容 {essay.content_score ?? '—'}/10</span>
                       <span>·</span>
                       <span>语言 {essay.language_score ?? '—'}/10</span>
@@ -456,13 +456,13 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 </div>
               </div>
 
-              <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-600 flex-1">
+              <div className="px-4 py-3 bg-slate-50/70 dark:bg-neutral-900/60 border-t border-slate-100 dark:border-neutral-700 text-xs text-slate-600 dark:text-neutral-300 flex-1">
                 {essay.status === 'failed' ? (
-                  <p className="text-rose-600 line-clamp-2">{essay.error_message || '调用模型失败'}</p>
+                  <p className="text-rose-600 dark:text-rose-400 line-clamp-2">{essay.error_message || '调用模型失败'}</p>
                 ) : essay.comment ? (
                   <p className="line-clamp-3 leading-relaxed">{essay.comment}</p>
                 ) : (
-                  <p className="text-slate-400">等待大模型批改...</p>
+                  <p className="text-slate-400 dark:text-neutral-500">等待大模型批改...</p>
                 )}
               </div>
             </div>
@@ -472,18 +472,18 @@ export const StepResults: React.FC<StepResultsProps> = ({
 
       {/* Essay Detail Modal */}
       {activeEssay && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-neutral-700 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900/70">
               <div className="flex items-center gap-3">
-                <h3 className="text-lg font-bold text-slate-900">{activeEssay.student_label}</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-neutral-100">{activeEssay.student_label}</h3>
                 {activeEssay.band && BAND_META[activeEssay.band] && (
                   <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${BAND_META[activeEssay.band].badgeClass}`}>
                     {BAND_META[activeEssay.band].label}
                   </span>
                 )}
                 {activeEssay.word_count_estimate !== null && (
-                  <span className="text-xs text-slate-500">估算词数：约 {activeEssay.word_count_estimate} 词</span>
+                  <span className="text-xs text-slate-500 dark:text-neutral-400">估算词数：约 {activeEssay.word_count_estimate} 词</span>
                 )}
               </div>
 
@@ -493,7 +493,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     type="button"
                     disabled={regradingId === activeEssay.id || isRunning}
                     onClick={() => handleSingleRegrade(activeEssay.id)}
-                    className="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${regradingId === activeEssay.id ? 'animate-spin' : ''}`} />
                     单篇重新批改
@@ -502,7 +502,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditing(!editing)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 hover:bg-slate-100 dark:hover:bg-neutral-700 text-xs font-semibold text-slate-700 dark:text-neutral-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   {editing ? '取消微调' : '微调分数/评语'}
@@ -510,7 +510,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveEssayId(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"
+                  className="p-1.5 rounded-lg text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-neutral-200 hover:bg-slate-200/70 dark:hover:bg-neutral-700"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -528,12 +528,12 @@ export const StepResults: React.FC<StepResultsProps> = ({
 
               <div className="lg:col-span-6 space-y-4">
                 {editing ? (
-                  <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
-                    <div className="text-sm font-bold text-amber-900">教师微调评分与评语</div>
+                  <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 space-y-3">
+                    <div className="text-sm font-bold text-amber-900 dark:text-amber-300">教师微调评分与评语</div>
                     {activeEssay.content_score !== null ? (
                       <div className="grid grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-xs text-slate-600 mb-1">内容 (0–10)</label>
+                          <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">内容 (0–10)</label>
                           <NumberInput
                             min={0}
                             max={10}
@@ -543,11 +543,11 @@ export const StepResults: React.FC<StepResultsProps> = ({
                             value={editContent}
                             onChange={setEditContent}
                             aria-label="编辑内容分"
-                            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-neutral-600 px-2.5 py-1.5 text-sm bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 outline-none focus:border-indigo-500"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-slate-600 mb-1">语言 (0–10)</label>
+                          <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">语言 (0–10)</label>
                           <NumberInput
                             min={0}
                             max={10}
@@ -557,11 +557,11 @@ export const StepResults: React.FC<StepResultsProps> = ({
                             value={editLang}
                             onChange={setEditLang}
                             aria-label="编辑语言分"
-                            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-neutral-600 px-2.5 py-1.5 text-sm bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 outline-none focus:border-indigo-500"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-slate-600 mb-1">结构 (0–5)</label>
+                          <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">结构 (0–5)</label>
                           <NumberInput
                             min={0}
                             max={5}
@@ -571,13 +571,13 @@ export const StepResults: React.FC<StepResultsProps> = ({
                             value={editOrg}
                             onChange={setEditOrg}
                             aria-label="编辑结构分"
-                            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-neutral-600 px-2.5 py-1.5 text-sm bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 outline-none focus:border-indigo-500"
                           />
                         </div>
                       </div>
                     ) : (
                       <div>
-                        <label className="block text-xs text-slate-600 mb-1">总分 (0–25)</label>
+                        <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">总分 (0–25)</label>
                         <NumberInput
                           min={0}
                           max={25}
@@ -587,17 +587,17 @@ export const StepResults: React.FC<StepResultsProps> = ({
                           value={editTotal}
                           onChange={setEditTotal}
                           aria-label="编辑总分"
-                          className="w-32 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
+                          className="w-32 rounded-lg border border-slate-300 dark:border-neutral-600 px-2.5 py-1.5 text-sm bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 outline-none focus:border-indigo-500"
                         />
                       </div>
                     )}
                     <div>
-                      <label className="block text-xs text-slate-600 mb-1">评语</label>
+                      <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">评语</label>
                       <textarea
                         rows={4}
                         value={editComment}
                         onChange={(e) => setEditComment(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+                        className="w-full rounded-lg border border-slate-300 dark:border-neutral-600 px-3 py-2 text-sm bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 outline-none focus:border-indigo-500"
                       />
                     </div>
                     <button
@@ -611,45 +611,45 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-2.5 bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 text-center">
+                  <div className="grid grid-cols-4 gap-2.5 bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 rounded-xl p-4 text-center">
                     <div>
-                      <div className="text-xs text-slate-500">总分</div>
-                      <div className="text-2xl font-extrabold text-indigo-700">
+                      <div className="text-xs text-slate-500 dark:text-neutral-400">总分</div>
+                      <div className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">
                         {activeEssay.total_score ?? '—'}
-                        <span className="text-xs font-normal text-slate-400">/25</span>
+                        <span className="text-xs font-normal text-slate-400 dark:text-neutral-500">/25</span>
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">内容</div>
-                      <div className="text-lg font-bold text-slate-800 mt-1">
-                        {activeEssay.content_score ?? '—'}<span className="text-xs font-normal text-slate-400">/10</span>
+                      <div className="text-xs text-slate-500 dark:text-neutral-400">内容</div>
+                      <div className="text-lg font-bold text-slate-800 dark:text-neutral-100 mt-1">
+                        {activeEssay.content_score ?? '—'}<span className="text-xs font-normal text-slate-400 dark:text-neutral-500">/10</span>
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">语言</div>
-                      <div className="text-lg font-bold text-slate-800 mt-1">
-                        {activeEssay.language_score ?? '—'}<span className="text-xs font-normal text-slate-400">/10</span>
+                      <div className="text-xs text-slate-500 dark:text-neutral-400">语言</div>
+                      <div className="text-lg font-bold text-slate-800 dark:text-neutral-100 mt-1">
+                        {activeEssay.language_score ?? '—'}<span className="text-xs font-normal text-slate-400 dark:text-neutral-500">/10</span>
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">组织结构</div>
-                      <div className="text-lg font-bold text-slate-800 mt-1">
-                        {activeEssay.organization_score ?? '—'}<span className="text-xs font-normal text-slate-400">/5</span>
+                      <div className="text-xs text-slate-500 dark:text-neutral-400">组织结构</div>
+                      <div className="text-lg font-bold text-slate-800 dark:text-neutral-100 mt-1">
+                        {activeEssay.organization_score ?? '—'}<span className="text-xs font-normal text-slate-400 dark:text-neutral-500">/5</span>
                       </div>
                     </div>
                   </div>
                 )}
 
                 {activeEssay.status === 'failed' && activeEssay.error_message && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm text-rose-700">
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-3.5 text-sm text-rose-700 dark:text-rose-300">
                     <div className="font-bold mb-1">失败原因：</div>
                     {activeEssay.error_message}
                   </div>
                 )}
 
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <div className="text-sm font-bold text-slate-800">总体评语</div>
-                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                <div className="rounded-xl border border-slate-200 dark:border-neutral-700 p-4 space-y-2">
+                  <div className="text-sm font-bold text-slate-800 dark:text-neutral-100">总体评语</div>
+                  <p className="text-sm text-slate-700 dark:text-neutral-300 leading-relaxed whitespace-pre-wrap">
                     {activeEssay.comment || '暂无评语'}
                   </p>
                 </div>
@@ -657,12 +657,12 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 {(activeEssay.strengths?.length > 0 || activeEssay.improvements?.length > 0) && (
                   <div className="grid sm:grid-cols-2 gap-3">
                     {activeEssay.strengths?.length > 0 && (
-                      <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3.5 space-y-1.5">
-                        <div className="text-xs font-bold text-emerald-900 flex items-center gap-1">
+                      <div className="rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 space-y-1.5">
+                        <div className="text-xs font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           作文亮点
                         </div>
-                        <ul className="text-xs text-emerald-800 space-y-1 list-disc list-inside">
+                        <ul className="text-xs text-emerald-800 dark:text-emerald-200/90 space-y-1 list-disc list-inside">
                           {activeEssay.strengths.map((s, i) => (
                             <li key={i}>{s}</li>
                           ))}
@@ -671,12 +671,12 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     )}
 
                     {activeEssay.improvements?.length > 0 && (
-                      <div className="rounded-xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-1.5">
-                        <div className="text-xs font-bold text-amber-900 flex items-center gap-1">
+                      <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3.5 space-y-1.5">
+                        <div className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5" />
                           扣分点与修改建议
                         </div>
-                        <ul className="text-xs text-amber-900 space-y-1 list-disc list-inside">
+                        <ul className="text-xs text-amber-900 dark:text-amber-200/90 space-y-1 list-disc list-inside">
                           {activeEssay.improvements.map((s, i) => (
                             <li key={i}>{s}</li>
                           ))}
@@ -687,11 +687,11 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 )}
 
                 {activeEssay.transcription && (
-                  <details className="rounded-xl border border-slate-200 p-3.5 text-xs">
-                    <summary className="font-bold text-slate-700 cursor-pointer">
+                  <details className="rounded-xl border border-slate-200 dark:border-neutral-700 p-3.5 text-xs">
+                    <summary className="font-bold text-slate-700 dark:text-neutral-200 cursor-pointer">
                       查看多模态模型识别的学生作文原文
                     </summary>
-                    <pre className="mt-2 whitespace-pre-wrap font-sans text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg">
+                    <pre className="mt-2 whitespace-pre-wrap font-sans text-slate-600 dark:text-neutral-300 leading-relaxed bg-slate-50 dark:bg-neutral-900 p-3 rounded-lg">
                       {activeEssay.transcription}
                     </pre>
                   </details>

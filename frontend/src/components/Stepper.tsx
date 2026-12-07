@@ -59,7 +59,7 @@ export const Stepper: React.FC<StepperProps> = ({
   ];
 
   return (
-    <div className="bg-white border-b border-slate-200">
+    <div className="bg-white dark:bg-neutral-800 border-b border-slate-200 dark:border-neutral-700 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {steps.map((s) => {
@@ -72,10 +72,10 @@ export const Stepper: React.FC<StepperProps> = ({
                 onClick={() => s.enabled && onSelectStep(s.id)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-left transition ${
                   active
-                    ? 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-xs'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-900 dark:text-indigo-100 shadow-xs'
                     : s.enabled
-                    ? 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700 cursor-pointer'
-                    : 'bg-slate-50 border-slate-200 text-slate-400 opacity-70 cursor-not-allowed'
+                    ? 'bg-white dark:bg-neutral-800 border-slate-200 dark:border-neutral-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-neutral-700/60 text-slate-700 dark:text-neutral-200 cursor-pointer'
+                    : 'bg-slate-50 dark:bg-neutral-900/60 border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-neutral-500 opacity-70 cursor-not-allowed'
                 }`}
               >
                 <div
@@ -83,15 +83,15 @@ export const Stepper: React.FC<StepperProps> = ({
                     active
                       ? 'bg-indigo-600 text-white'
                       : s.done
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-slate-100 text-slate-500'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-slate-100 dark:bg-neutral-700 text-slate-500 dark:text-neutral-400'
                   }`}
                 >
                   {s.done && !active ? <Check className="w-4 h-4" /> : s.icon}
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-sm font-bold truncate">{s.title}</div>
-                  <div className="text-[11px] text-slate-500 truncate">{s.subtitle}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">{s.subtitle}</div>
                 </div>
               </button>
             );

@@ -210,26 +210,26 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
       {/* Top Calibration Status & Next Stage Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-4 sm:p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-neutral-100">
               第三步：人工随机批改（模型评分校准依据）
             </h2>
             <span
               className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
                 humanEssays.length >= 1
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                  : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
               }`}
             >
               已人工批改 {humanEssays.length} 篇（至少 1 篇）
             </span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-neutral-400">
               待批 {pendingEssays.length} 篇 / 共 {essays.length} 篇
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400">
             建议随机抽取不同水平作文批改 1–3 篇，给出分数和具体评语；完成后您可随时点击右侧按钮进入 AI 并行批改。
           </p>
         </div>
@@ -238,14 +238,14 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
           <button
             type="button"
             onClick={() => setShowPrompt(!showPrompt)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 hover:bg-slate-50 dark:hover:bg-neutral-700 text-xs font-medium cursor-pointer"
           >
             {showPrompt ? '收起作文题目' : '查看作文题目'}
           </button>
           <button
             type="button"
             onClick={onOpenRubric}
-            className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5" />
             上海高考评分细则
@@ -257,7 +257,7 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
             className={`px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition ${
               humanEssays.length >= 1
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
-                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : 'bg-slate-200 dark:bg-neutral-700 text-slate-500 dark:text-neutral-400 cursor-not-allowed'
             }`}
           >
             {startingAi ? (
@@ -274,11 +274,11 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
       </div>
 
       {showPrompt && (
-        <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 text-sm text-slate-800 space-y-2">
-          <div className="font-bold text-indigo-900">作文题目：{task.title}（建议 {task.word_count_min}–{task.word_count_max} 词）</div>
+        <div className="bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4 text-sm text-slate-800 dark:text-neutral-200 space-y-2">
+          <div className="font-bold text-indigo-900 dark:text-indigo-200">作文题目：{task.title}（建议 {task.word_count_min}–{task.word_count_max} 词）</div>
           <div className="whitespace-pre-wrap leading-relaxed">{task.prompt_text}</div>
           {task.rubric_notes && (
-            <div className="text-xs text-indigo-800 bg-white/80 rounded-xl p-2.5 border border-indigo-100">
+            <div className="text-xs text-indigo-800 dark:text-indigo-200 bg-white/80 dark:bg-neutral-900/70 rounded-xl p-2.5 border border-indigo-100 dark:border-indigo-900">
               <span className="font-semibold">教师补充要点：</span>
               {task.rubric_notes}
             </div>
@@ -300,10 +300,10 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
             />
 
             {/* Essay Selector Strip */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">快速切换作文（点击查看或重批）</span>
-                <span className="text-slate-400">绿色 = 已作为人工标杆</span>
+                <span className="font-bold text-slate-700 dark:text-neutral-200">快速切换作文（点击查看或重批）</span>
+                <span className="text-slate-400 dark:text-neutral-500">绿色 = 已作为人工标杆</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {essays.map((e, idx) => {
@@ -316,10 +316,10 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                       onClick={() => loadEssayIntoForm(e)}
                       className={`shrink-0 px-3 py-2 rounded-xl border text-xs font-medium transition text-left cursor-pointer ${
                         isCurrent
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-900 ring-2 ring-indigo-200'
+                          ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-100 ring-2 ring-indigo-200 dark:ring-indigo-900'
                           : isHuman
-                          ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-50'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+                          ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
+                          : 'border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 hover:border-slate-300 dark:hover:border-neutral-600'
                       }`}
                     >
                       <div className="font-semibold truncate max-w-[100px]">
@@ -336,14 +336,14 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
           </div>
 
           {/* Right: Scoring & Feedback Panel */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="lg:col-span-5 bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 shadow-xs p-5 space-y-5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-neutral-700">
               <div>
-                <div className="text-xs text-slate-500">当前批改作文</div>
-                <div className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <div className="text-xs text-slate-500 dark:text-neutral-400">当前批改作文</div>
+                <div className="text-base font-bold text-slate-900 dark:text-neutral-100 flex items-center gap-2">
                   {selectedEssay.student_label}
                   {selectedEssay.status === 'human_graded' && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-semibold">
                       已人工标杆
                     </span>
                   )}
@@ -354,7 +354,7 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                 type="button"
                 disabled={pickingRandom || pendingEssays.length === 0}
                 onClick={() => drawRandomEssay(selectedEssay.id)}
-                className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {pickingRandom ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -368,23 +368,23 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
             {/* Score Input Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-slate-800">评分（上海高考 25 分制）</span>
+                <span className="text-sm font-bold text-slate-800 dark:text-neutral-100">评分（上海高考 25 分制）</span>
                 <button
                   type="button"
                   onClick={() => {
                     if (!directMode) setDirectTotal(computedTotal);
                     setDirectMode(!directMode);
                   }}
-                  className="text-xs text-indigo-600 hover:underline font-medium cursor-pointer"
+                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
                 >
                   {directMode ? '切换为分项打分 (内容+语言+结构)' : '切换为仅填总分'}
                 </button>
               </div>
 
               {!directMode ? (
-                <div className="space-y-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                <div className="space-y-3 bg-slate-50 dark:bg-neutral-900/70 rounded-xl p-3.5 border border-slate-200 dark:border-neutral-700">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1.5">
                       <span>内容 Content (满分 10)</span>
                       <div className="flex items-center gap-1.5">
                         <NumberInput
@@ -396,9 +396,9 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                           value={contentScore}
                           onChange={setContentScore}
                           aria-label="内容分数"
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                          className="w-16 rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1 text-right text-xs font-bold text-indigo-700 dark:text-indigo-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
                         />
-                        <span className="text-slate-500">分</span>
+                        <span className="text-slate-500 dark:text-neutral-400">分</span>
                       </div>
                     </div>
                     <input
@@ -408,12 +408,12 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                       step={0.5}
                       value={contentScore}
                       onChange={(e) => setContentScore(Number(e.target.value))}
-                      className="w-full accent-indigo-600"
+                      className="w-full accent-indigo-600 dark:accent-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1.5">
                       <span>语言 Language (满分 10)</span>
                       <div className="flex items-center gap-1.5">
                         <NumberInput
@@ -425,9 +425,9 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                           value={languageScore}
                           onChange={setLanguageScore}
                           aria-label="语言分数"
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                          className="w-16 rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1 text-right text-xs font-bold text-indigo-700 dark:text-indigo-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
                         />
-                        <span className="text-slate-500">分</span>
+                        <span className="text-slate-500 dark:text-neutral-400">分</span>
                       </div>
                     </div>
                     <input
@@ -437,12 +437,12 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                       step={0.5}
                       value={languageScore}
                       onChange={(e) => setLanguageScore(Number(e.target.value))}
-                      className="w-full accent-indigo-600"
+                      className="w-full accent-indigo-600 dark:accent-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1.5">
                       <span>组织结构 Organization (满分 5)</span>
                       <div className="flex items-center gap-1.5">
                         <NumberInput
@@ -454,9 +454,9 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                           value={orgScore}
                           onChange={setOrgScore}
                           aria-label="组织结构分数"
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs font-bold text-indigo-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                          className="w-16 rounded-lg border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1 text-right text-xs font-bold text-indigo-700 dark:text-indigo-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
                         />
-                        <span className="text-slate-500">分</span>
+                        <span className="text-slate-500 dark:text-neutral-400">分</span>
                       </div>
                     </div>
                     <input
@@ -466,20 +466,20 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                       step={0.5}
                       value={orgScore}
                       onChange={(e) => setOrgScore(Number(e.target.value))}
-                      className="w-full accent-indigo-600"
+                      className="w-full accent-indigo-600 dark:accent-indigo-500"
                     />
                   </div>
 
                   {linkageWarning && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                    <div className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg p-2">
                       <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                       <span>上海高考联动提示：内容+语言低于 15 分时，组织结构通常不超过 3 分。</span>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center justify-between gap-4">
-                  <label className="text-sm font-semibold text-slate-700">直接输入总分 (0–25)：</label>
+                <div className="bg-slate-50 dark:bg-neutral-900/70 rounded-xl p-4 border border-slate-200 dark:border-neutral-700 flex items-center justify-between gap-4">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-neutral-200">直接输入总分 (0–25)：</label>
                   <NumberInput
                     min={0}
                     max={25}
@@ -489,16 +489,16 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                     value={directTotal}
                     onChange={setDirectTotal}
                     aria-label="直接总分"
-                    className="w-28 rounded-xl border border-slate-300 px-3 py-2 text-center text-lg font-bold text-indigo-700 bg-white"
+                    className="w-28 rounded-xl border border-slate-300 dark:border-neutral-600 px-3 py-2 text-center text-lg font-bold text-indigo-700 dark:text-indigo-300 bg-white dark:bg-neutral-800 outline-none focus:border-indigo-500"
                   />
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-xl bg-indigo-50/70 border border-indigo-200 px-4 py-3">
-                <span className="text-sm font-semibold text-indigo-900">当前总分与档次</span>
+              <div className="flex items-center justify-between rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-4 py-3">
+                <span className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">当前总分与档次</span>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-2xl font-extrabold text-indigo-700">
-                    {computedTotal} <span className="text-sm font-normal text-indigo-500">/ 25</span>
+                  <span className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">
+                    {computedTotal} <span className="text-sm font-normal text-indigo-500 dark:text-indigo-400">/ 25</span>
                   </span>
                   <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${BAND_META[currentBand].badgeClass}`}>
                     {BAND_META[currentBand].label}
@@ -509,7 +509,7 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
 
             {/* Feedback Comment */}
             <div className="space-y-2">
-              <label className="block text-sm font-bold text-slate-800">
+              <label className="block text-sm font-bold text-slate-800 dark:text-neutral-100">
                 批改意见与评分依据 <span className="text-rose-500">*</span>
               </label>
               <textarea
@@ -517,17 +517,17 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="请写明为何给这个分数：要点是否齐全、语言亮点或主要错误、结构连贯度等。大模型将严格参照您的评语风格与松紧尺度打分。"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2.5 text-sm leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
               />
             </div>
 
             {error && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-sm">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 text-sm">
                 {error}
               </div>
             )}
             {notice && (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2.5 text-sm flex items-center gap-2">
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-3.5 py-2.5 text-sm flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{notice}</span>
               </div>
@@ -547,7 +547,7 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => handleSaveHumanGrade(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 hover:bg-slate-50 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 text-sm font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 仅保存

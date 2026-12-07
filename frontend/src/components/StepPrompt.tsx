@@ -64,18 +64,18 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 dark:border-neutral-700 bg-slate-50/70 dark:bg-neutral-800/80 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">第一步：输入英语作文题目与要求</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-neutral-100">第一步：输入英语作文题目与要求</h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-0.5">
               平台默认内置《上海高考英语书面表达 25 分制评分标准》，AI 将结合题干要点与后续人工标杆进行批改。
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenRubric}
-            className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
             查看上海高考评分标准
@@ -84,7 +84,7 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200 mb-1.5">
               批改任务名称 <span className="text-rose-500">*</span>
             </label>
             <input
@@ -93,12 +93,12 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="例如：高三(1)班 期中模拟英语作文批改"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+              className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200 mb-1.5">
               作文题目内容（Directions / Prompt） <span className="text-rose-500">*</span>
             </label>
             <textarea
@@ -107,26 +107,26 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
               value={promptText}
               onChange={(e) => setPromptText(e.target.value)}
               placeholder="请完整粘贴或输入本次作文题目、写作情境、必含要点及文体要求..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+              className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2.5 text-sm leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
             />
           </div>
 
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                教师补充评分要点 / 扣分规则 <span className="text-slate-400 font-normal">(可选)</span>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200 mb-1.5">
+                教师补充评分要点 / 扣分规则 <span className="text-slate-400 dark:text-neutral-500 font-normal">(可选)</span>
               </label>
               <textarea
                 rows={3}
                 value={rubricNotes}
                 onChange={(e) => setRubricNotes(e.target.value)}
                 placeholder="例如：必须包含三个要点（1... 2... 3...），缺少一个要点内容分最高给 C 档；书信格式缺失扣 1 分。"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200 mb-1.5">
                 建议词数范围
               </label>
               <div className="flex items-center gap-2">
@@ -139,9 +139,9 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
                   value={wordMin}
                   onChange={setWordMin}
                   aria-label="最少词数"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
+                  className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 px-3 py-2 text-sm text-center outline-none focus:border-indigo-500"
                 />
-                <span className="text-slate-400">–</span>
+                <span className="text-slate-400 dark:text-neutral-500">–</span>
                 <NumberInput
                   min={50}
                   max={800}
@@ -151,15 +151,15 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
                   value={wordMax}
                   onChange={setWordMax}
                   aria-label="最多词数"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center"
+                  className="w-full rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 px-3 py-2 text-sm text-center outline-none focus:border-indigo-500"
                 />
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">上海高考常规要求 120–150 词</p>
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-neutral-400">上海高考常规要求 120–150 词</p>
             </div>
           </div>
 
           {error && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-4 py-2.5 text-sm">
               {error}
             </div>
           )}
