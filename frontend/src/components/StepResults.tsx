@@ -140,6 +140,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
       onOpenSettings();
       return;
     }
+    setEditing(false);
     setRegradingId(essayId);
     try {
       const res = await api.startAiGrading(task.id, { essay_ids: [essayId] });
@@ -414,7 +415,8 @@ export const StepResults: React.FC<StepResultsProps> = ({
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="font-bold text-slate-900 dark:text-neutral-100 truncate">{essay.student_label}</h4>
-                      {essay.total_score !== null ? (
+                      {(essay.status === 'human_graded' || essay.status === 'ai_graded') &&
+                      essay.total_score !== null ? (
                         <div className="text-right shrink-0">
                           <span className="text-xl font-extrabold text-indigo-700 dark:text-indigo-400">{essay.total_score}</span>
                           <span className="text-xs text-slate-400 dark:text-neutral-500">/25</span>
@@ -458,7 +460,8 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     </div>
                   </div>
 
-                  {essay.total_score !== null && (
+                  {(essay.status === 'human_graded' || essay.status === 'ai_graded') &&
+                    essay.total_score !== null && (
                     <div className="text-[11px] text-slate-500 dark:text-neutral-400 mt-2 flex gap-2">
                       <span>内容 {essay.content_score ?? '—'}/10</span>
                       <span>·</span>
@@ -513,19 +516,21 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     单篇重新批改
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!editing) {
-                      initEditForm(activeEssay);
-                    }
-                    setEditing(!editing);
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 hover:bg-slate-100 dark:hover:bg-neutral-700 text-xs font-semibold text-slate-700 dark:text-neutral-200 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  {editing ? '取消微调' : '微调分数/评语'}
-                </button>
+                {(activeEssay.status === 'human_graded' || activeEssay.status === 'ai_graded') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!editing) {
+                        initEditForm(activeEssay);
+                      }
+                      setEditing(!editing);
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 hover:bg-slate-100 dark:hover:bg-neutral-700 text-xs font-semibold text-slate-700 dark:text-neutral-200 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    {editing ? '取消微调' : '微调分数/评语'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -565,7 +570,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                     </button>
                   </div>
                 )}
-                {editing ? (
+                {editing && (activeEssay.status === 'human_graded' || activeEssay.status === 'ai_graded') ? (
                   <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 space-y-3">
                     <div className="text-sm font-bold text-amber-900 dark:text-amber-300">教师微调评分与评语</div>
                     {hasSubScores ? (
@@ -648,7 +653,8 @@ export const StepResults: React.FC<StepResultsProps> = ({
                       {savingEdit ? '保存中...' : '保存修改'}
                     </button>
                   </div>
-                ) : (
+                ) : (activeEssay.status === 'human_graded' || activeEssay.status === 'ai_graded') &&
+                  activeEssay.total_score !== null ? (
                   <div className="grid grid-cols-4 gap-2.5 bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 rounded-xl p-4 text-center">
                     <div>
                       <div className="text-xs text-slate-500 dark:text-neutral-400">总分</div>
@@ -676,7 +682,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                       </div>
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 {activeEssay.status === 'failed' && activeEssay.error_message && (
                   <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-3.5 text-sm text-rose-700 dark:text-rose-300">

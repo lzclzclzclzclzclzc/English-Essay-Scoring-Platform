@@ -102,7 +102,11 @@ def _compute_stats(essays: list[dict[str, Any]]) -> dict[str, Any]:
     grading_count = sum(1 for e in essays if e["status"] == "ai_grading")
     failed_count = sum(1 for e in essays if e["status"] == "failed")
 
-    scored = [e for e in essays if e["total_score"] is not None]
+    scored = [
+        e
+        for e in essays
+        if e["status"] in ("human_graded", "ai_graded") and e["total_score"] is not None
+    ]
     scores = [float(e["total_score"]) for e in scored]
     avg_score = round(sum(scores) / len(scores), 2) if scores else None
     max_score = max(scores) if scores else None
@@ -647,6 +651,22 @@ async def patch_essay(
             raise HTTPException(status_code=404, detail="作文不存在")
 
         essay = dict(row)
+        score_or_comment_changed = any(
+            v is not None
+            for v in (
+                payload.total_score,
+                payload.content_score,
+                payload.language_score,
+                payload.organization_score,
+                payload.comment,
+            )
+        )
+        if score_or_comment_changed and essay["status"] not in ("human_graded", "ai_graded"):
+            raise HTTPException(
+                status_code=400,
+                detail="待批改或批改失败的作文不能直接微调分数，请先完成人工或 AI 批改",
+            )
+
         new_label = payload.student_label.strip() if payload.student_label is not None else essay["student_label"]
 
         c = _round_half(payload.content_score) if payload.content_score is not None else essay["content_score"]
@@ -668,16 +688,6 @@ async def patch_essay(
         new_band = compute_band(float(total)) if total is not None else essay["band"]
         new_comment = payload.comment.strip() if payload.comment is not None else essay["comment"]
 
-        score_or_comment_changed = any(
-            v is not None
-            for v in (
-                payload.total_score,
-                payload.content_score,
-                payload.language_score,
-                payload.organization_score,
-                payload.comment,
-            )
-        )
         new_grader_type = essay["grader_type"]
         if score_or_comment_changed and essay["status"] == "ai_graded":
             new_grader_type = "ai_edited"
@@ -744,7 +754,21 @@ async def start_ai_grading(
             await db.execute(
                 """
                 UPDATE essays
-                SET status = 'pending', grader_type = '', error_message = ''
+                SET status = 'pending',
+                    grader_type = '',
+                    content_score = NULL,
+                    language_score = NULL,
+                    organization_score = NULL,
+                    total_score = NULL,
+                    band = '',
+                    comment = '',
+                    strengths_json = '[]',
+                    improvements_json = '[]',
+                    transcription = '',
+                    word_count_estimate = NULL,
+                    calibration_comparison = '',
+                    error_message = '',
+                    graded_at = NULL
                 WHERE task_id = ? AND status IN ('ai_graded', 'failed')
                 """,
                 (task_id,),
@@ -752,18 +776,22 @@ async def start_ai_grading(
             await db.commit()
 
         # Check whether there are remaining essays to grade
-        if payload.essay_ids:
-            placeholders = ",".join("?" for _ in payload.essay_ids)
-            r_cur = await db.execute(
-                f"SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND id IN ({placeholders}) AND status != 'human_graded'",
-                (task_id, *payload.essay_ids),
-            )
+        if payload.essay_ids is not None:
+            if len(payload.essay_ids) == 0:
+                remaining_cnt = 0
+            else:
+                placeholders = ",".join("?" for _ in payload.essay_ids)
+                r_cur = await db.execute(
+                    f"SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND id IN ({placeholders}) AND status != 'human_graded'",
+                    (task_id, *payload.essay_ids),
+                )
+                remaining_cnt = int((await r_cur.fetchone())["cnt"])
         else:
             r_cur = await db.execute(
                 "SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND status IN ('pending', 'failed')",
                 (task_id,),
             )
-        remaining_cnt = int((await r_cur.fetchone())["cnt"])
+            remaining_cnt = int((await r_cur.fetchone())["cnt"])
 
         if remaining_cnt == 0:
             await db.execute(
