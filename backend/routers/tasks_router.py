@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import quote
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -868,7 +868,11 @@ async def start_ai_grading(
 
 
 @router.get("/tasks/{task_id}/events")
-async def stream_task_events(task_id: str, user: dict = Depends(get_current_user)) -> StreamingResponse:
+async def stream_task_events(
+    task_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+) -> StreamingResponse:
     """Server-Sent Events stream pushing live parallel grading updates."""
     db = await get_db()
     try:
@@ -878,17 +882,32 @@ async def stream_task_events(task_id: str, user: dict = Depends(get_current_user
 
     async def event_generator():
         last_fingerprint = ""
-        for _ in range(600):  # up to ~10 minutes per SSE connection
+        idle_seconds = 0
+        while True:
+            if await request.is_disconnected():
+                break
+
             conn = await get_db()
             try:
                 detail = await _build_task_detail(conn, task_id, user["id"])
+            except HTTPException as exc:
+                if exc.status_code == 404:
+                    yield "event: deleted\ndata: {}\n\n"
+                    break
+                raise
             finally:
                 await conn.close()
 
             payload_str = json.dumps({"task": detail}, ensure_ascii=False)
             if payload_str != last_fingerprint:
                 last_fingerprint = payload_str
+                idle_seconds = 0
                 yield f"data: {payload_str}\n\n"
+            else:
+                idle_seconds += 1
+                if idle_seconds >= 15:
+                    idle_seconds = 0
+                    yield ": keepalive\n\n"
 
             if not detail["is_batch_running"] and detail["ai_job_status"] != "running":
                 break

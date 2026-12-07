@@ -70,9 +70,32 @@ export const StepResults: React.FC<StepResultsProps> = ({
     if (!isRunning) return;
 
     let closed = false;
+    let pollTimer: number | null = null;
+
+    const stopFallbackPolling = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const startFallbackPolling = () => {
+      if (closed || pollTimer !== null) return;
+      pollTimer = window.setInterval(async () => {
+        if (closed) return;
+        try {
+          const res = await api.getTask(task.id);
+          if (!closed) onTaskUpdated(res.task);
+        } catch {
+          // ignore transient poll errors
+        }
+      }, 2500);
+    };
+
     const es = new EventSource(`/api/tasks/${task.id}/events`, { withCredentials: true });
     es.onmessage = (ev) => {
       if (closed) return;
+      stopFallbackPolling();
       try {
         const parsed = JSON.parse(ev.data);
         if (parsed?.task) {
@@ -83,20 +106,15 @@ export const StepResults: React.FC<StepResultsProps> = ({
       }
     };
 
-    const pollTimer = window.setInterval(async () => {
+    es.onerror = () => {
       if (closed) return;
-      try {
-        const res = await api.getTask(task.id);
-        if (!closed) onTaskUpdated(res.task);
-      } catch {
-        // ignore transient poll errors
-      }
-    }, 2500);
+      startFallbackPolling();
+    };
 
     return () => {
       closed = true;
       es.close();
-      window.clearInterval(pollTimer);
+      stopFallbackPolling();
     };
   }, [task.id, isRunning, onTaskUpdated]);
 
