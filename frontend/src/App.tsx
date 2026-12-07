@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   BookOpen,
   BookOpenCheck,
@@ -7,8 +8,9 @@ import {
   LogOut,
   Settings,
   User as UserIcon,
+  X,
 } from 'lucide-react';
-import { api } from './api';
+import { ApiError, api, setUnauthorizedHandler } from './api';
 import { AuthPage } from './components/AuthPage';
 import { Dashboard } from './components/Dashboard';
 import { RubricModal } from './components/RubricModal';
@@ -69,6 +71,8 @@ export function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [rubricOpen, setRubricOpen] = useState(false);
+  const [globalError, setGlobalError] = useState('');
+  const [sessionExpiredMsg, setSessionExpiredMsg] = useState('');
 
   const loadHealthAndRubric = useCallback(async () => {
     try {
@@ -94,9 +98,28 @@ export function App() {
       const [sRes, tRes] = await Promise.all([api.getSettings(), api.listTasks()]);
       setSettings(sRes);
       setTasks(tRes.tasks);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        setGlobalError(err instanceof Error ? err.message : '加载用户数据失败');
+      }
     } finally {
       setTasksLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setSettings(null);
+      setTasks([]);
+      setActiveTask(null);
+      setView('dashboard');
+      setSettingsOpen(false);
+      setRubricOpen(false);
+      setGlobalError('');
+      setSessionExpiredMsg('登录已过期，请重新登录');
+    });
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   useEffect(() => {
@@ -114,6 +137,8 @@ export function App() {
   }, [loadHealthAndRubric, loadUserContext]);
 
   const handleLoginSuccess = async (loggedInUser: User) => {
+    setSessionExpiredMsg('');
+    setGlobalError('');
     setUser(loggedInUser);
     setView('dashboard');
     setActiveTask(null);
@@ -124,6 +149,8 @@ export function App() {
     try {
       await api.logout();
     } finally {
+      setSessionExpiredMsg('');
+      setGlobalError('');
       setUser(null);
       setSettings(null);
       setTasks([]);
@@ -133,18 +160,32 @@ export function App() {
   };
 
   const refreshTasks = async () => {
-    const res = await api.listTasks();
-    setTasks(res.tasks);
+    try {
+      const res = await api.listTasks();
+      setTasks(res.tasks);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        setGlobalError(err instanceof Error ? err.message : '刷新任务列表失败');
+      }
+    }
   };
 
   const handleOpenTask = async (taskId: string) => {
-    const res = await api.getTask(taskId);
-    setActiveTask(res.task);
-    setStep(inferStepFromTask(res.task));
-    setView('task');
+    setGlobalError('');
+    try {
+      const res = await api.getTask(taskId);
+      setActiveTask(res.task);
+      setStep(inferStepFromTask(res.task));
+      setView('task');
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        setGlobalError(err instanceof Error ? err.message : '打开任务失败');
+      }
+    }
   };
 
   const handleBackToDashboard = async () => {
+    setGlobalError('');
     setView('dashboard');
     setActiveTask(null);
     await refreshTasks();
@@ -215,7 +256,29 @@ export function App() {
   }
 
   if (!user) {
-    return <AuthPage onSuccess={handleLoginSuccess} lanUrls={lanUrls} theme={theme} onToggleTheme={toggleTheme} />;
+    return (
+      <>
+        {sessionExpiredMsg && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/90 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 shadow-lg flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{sessionExpiredMsg}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSessionExpiredMsg('')}
+                className="p-1 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition cursor-pointer shrink-0"
+                aria-label="关闭提示"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        <AuthPage onSuccess={handleLoginSuccess} lanUrls={lanUrls} theme={theme} onToggleTheme={toggleTheme} />
+      </>
+    );
   }
 
   return (
@@ -307,6 +370,24 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1">
+        {globalError && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+            <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-300 flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{globalError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGlobalError('')}
+                className="p-1 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition cursor-pointer shrink-0"
+                aria-label="关闭错误提示"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
         {view === 'dashboard' && (
           <Dashboard
             tasks={tasks}

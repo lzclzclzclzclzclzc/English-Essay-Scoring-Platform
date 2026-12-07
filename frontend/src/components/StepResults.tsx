@@ -42,6 +42,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
   const [activeEssayId, setActiveEssayId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
 
   // Inline teacher override state inside essay detail modal
   const [editing, setEditing] = useState(false);
@@ -95,6 +96,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
 
   const openModal = (essay: Essay) => {
     setActiveEssayId(essay.id);
+    setModalError('');
     setEditing(false);
     setEditContent(essay.content_score ?? 0);
     setEditLang(essay.language_score ?? 0);
@@ -122,13 +124,18 @@ export const StepResults: React.FC<StepResultsProps> = ({
   };
 
   const handleSingleRegrade = async (essayId: string) => {
+    setModalError('');
+    if (!hasApiKey) {
+      setModalError('请先配置 API Key 后再运行 AI 批改');
+      onOpenSettings();
+      return;
+    }
     setRegradingId(essayId);
-    setError('');
     try {
       const res = await api.startAiGrading(task.id, { essay_ids: [essayId] });
       onTaskUpdated(res.task);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '单篇重新批改失败');
+      setModalError(err instanceof Error ? err.message : '单篇重新批改失败');
     } finally {
       setRegradingId(null);
     }
@@ -136,6 +143,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
 
   const handleSaveEdit = async () => {
     if (!activeEssay) return;
+    setModalError('');
     setSavingEdit(true);
     try {
       const hasSub =
@@ -154,7 +162,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
       onTaskUpdated(res.task);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存修改失败');
+      setModalError(err instanceof Error ? err.message : '保存修改失败');
     } finally {
       setSavingEdit(false);
     }
@@ -509,7 +517,10 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveEssayId(null)}
+                  onClick={() => {
+                    setActiveEssayId(null);
+                    setModalError('');
+                  }}
                   className="p-1.5 rounded-lg text-slate-400 dark:text-neutral-400 hover:text-slate-700 dark:hover:text-neutral-200 hover:bg-slate-200/70 dark:hover:bg-neutral-700"
                 >
                   <X className="w-5 h-5" />
@@ -527,6 +538,22 @@ export const StepResults: React.FC<StepResultsProps> = ({
               </div>
 
               <div className="lg:col-span-6 space-y-4">
+                {modalError && (
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-sm text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                      <span>{modalError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setModalError('')}
+                      className="p-1 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition cursor-pointer shrink-0"
+                      aria-label="关闭错误提示"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
                 {editing ? (
                   <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 space-y-3">
                     <div className="text-sm font-bold text-amber-900 dark:text-amber-300">教师微调评分与评语</div>

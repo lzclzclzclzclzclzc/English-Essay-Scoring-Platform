@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Clock,
   FileText,
@@ -9,6 +10,7 @@ import {
   Trash2,
   Users,
   Wifi,
+  X,
 } from 'lucide-react';
 import { api } from '../api';
 import type { GradingTask } from '../types';
@@ -43,16 +45,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onRefresh,
 }) => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
 
   const handleDelete = async (e: React.MouseEvent, taskId: string, title: string) => {
     e.stopPropagation();
     if (!window.confirm(`确定要删除批改任务“${title}”及其所有作文图片和评分记录吗？此操作不可撤销。`)) {
       return;
     }
+    setDeleteError('');
     setDeletingId(taskId);
     try {
       await api.deleteTask(taskId);
       await onRefresh();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : '删除任务失败');
     } finally {
       setDeletingId(null);
     }
@@ -121,6 +127,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-800 dark:text-neutral-100">我的批改任务 ({tasks.length})</h2>
         </div>
+
+        {deleteError && (
+          <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-300 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{deleteError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeleteError('')}
+              className="p-1 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition cursor-pointer shrink-0"
+              aria-label="关闭错误提示"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-12 flex items-center justify-center gap-2 text-slate-500 dark:text-neutral-400">
