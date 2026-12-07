@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import importlib
 import io
 import json
 import os
+import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -34,7 +36,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     # Reload config & db modules so they pick up tmp_path env vars
     import backend.config as config_mod
+    import backend.crypto as crypto_mod
     import backend.db as db_mod
+    import backend.auth as auth_mod
     import backend.image_utils as img_mod
     import backend.llm_grader as grader_mod
     import backend.routers.auth_router as auth_router_mod
@@ -43,7 +47,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import backend.main as main_mod
 
     importlib.reload(config_mod)
+    importlib.reload(crypto_mod)
     importlib.reload(db_mod)
+    importlib.reload(auth_mod)
     importlib.reload(img_mod)
     importlib.reload(grader_mod)
     importlib.reload(auth_router_mod)
@@ -465,4 +471,227 @@ def test_ai_fallback_partial_failure_and_retry(client: TestClient):
     assert detail2["ai_job_status"] == "completed"
     assert detail2["stats"]["ai_count"] == 1
     assert attempts["count"] >= 2
+
+
+def test_secrets_encryption_and_session_hashing(client: TestClient, tmp_path: Path):
+    """Verify API keys are encrypted at rest and session tokens are stored as SHA-256 digests."""
+    reg_res = client.post("/api/auth/register", json={"username": "sec_teacher", "password": "secret123"})
+    assert reg_res.status_code == 200
+    returned_token = reg_res.json()["token"]
+    user_id = reg_res.json()["user"]["id"]
+
+    secret_api_key = "sk-super-secret-987654321"
+    put_res = client.put(
+        "/api/settings",
+        json={"base_url": "https://api.deepseek.com", "api_key": secret_api_key, "model": "deepseek-flash"},
+    )
+    assert put_res.status_code == 200
+
+    conn = sqlite3.connect(tmp_path / "data" / "test.db")
+    try:
+        stored_api_key = conn.execute(
+            "SELECT api_key FROM user_settings WHERE user_id = ?", (user_id,)
+        ).fetchone()[0]
+        assert stored_api_key.startswith("enc1$")
+        assert secret_api_key not in stored_api_key
+
+        session_rows = conn.execute(
+            "SELECT token FROM sessions WHERE user_id = ?", (user_id,)
+        ).fetchall()
+        assert len(session_rows) == 1
+        stored_session_token = session_rows[0][0]
+        expected_hash = hashlib.sha256(returned_token.encode()).hexdigest()
+        assert stored_session_token == expected_hash
+        assert stored_session_token != returned_token
+    finally:
+        conn.close()
+
+    settings = client.get("/api/settings").json()
+    assert settings["has_api_key"] is True
+    assert settings["masked_api_key"].startswith("sk-s")
+    assert settings["masked_api_key"].endswith("4321")
+    assert "987654" not in settings["masked_api_key"]
+
+
+def test_calibration_subscore_synthesis_and_authoritative_band():
+    """Verify synthesized calibration subscores and authoritative band calculation."""
+    from backend.llm_grader import _format_human_calibration_json, normalize_grading_result
+
+    cal_data = json.loads(_format_human_calibration_json({"total_score": 21.5, "comment": "ok"}))
+    c = cal_data["content_score"]
+    l = cal_data["language_score"]
+    o = cal_data["organization_score"]
+
+    assert 0.0 <= c <= 10.0
+    assert 0.0 <= l <= 10.0
+    assert 0.0 <= o <= 5.0
+    for val in (c, l, o):
+        assert val * 2 == int(val * 2)
+    assert c + l + o == 21.5
+
+    norm = normalize_grading_result(
+        {"content_score": 8, "language_score": 8, "organization_score": 4, "band": "A"}
+    )
+    assert norm["total_score"] == 20.0
+    assert norm["band"] == "B"
+
+
+def test_upload_orphan_cleanup_and_thumbnails(client: TestClient, tmp_path: Path):
+    """Verify rollback removes orphan upload files on batch error and thumbnails are generated/cached."""
+    client.post("/api/auth/register", json={"username": "img_teacher", "password": "secret123"})
+    task_id = client.post(
+        "/api/tasks",
+        json={"title": "图片上传与缩略图测试", "prompt_text": "Write an essay."},
+    ).json()["task"]["id"]
+
+    bad_batch = client.post(
+        f"/api/tasks/{task_id}/essays",
+        files=[
+            ("files", ("good.png", _make_essay_png_bytes("Valid essay"), "image/png")),
+            ("files", ("corrupt.png", b"not-a-valid-png-payload", "image/png")),
+        ],
+    )
+    assert bad_batch.status_code == 400
+
+    conn = sqlite3.connect(tmp_path / "data" / "test.db")
+    try:
+        cnt = conn.execute("SELECT COUNT(*) FROM essays WHERE task_id = ?", (task_id,)).fetchone()[0]
+        assert cnt == 0
+    finally:
+        conn.close()
+
+    task_upload_dir = tmp_path / "data" / "uploads" / task_id
+    remaining_files = list(task_upload_dir.iterdir()) if task_upload_dir.exists() else []
+    assert remaining_files == []
+
+    up_res = client.post(
+        f"/api/tasks/{task_id}/essays",
+        files=[("files", ("large.png", _make_essay_png_bytes("Large essay", size=(900, 600)), "image/png"))],
+    )
+    assert up_res.status_code == 200
+    essay = up_res.json()["uploaded"][0]
+    assert "thumb_url" in essay and essay["thumb_url"]
+    assert "image_url" in essay and essay["image_url"]
+
+    thumb_res = client.get(essay["thumb_url"])
+    assert thumb_res.status_code == 200
+    assert thumb_res.headers["content-type"].startswith("image/jpeg")
+    assert thumb_res.headers.get("cache-control") == "private, max-age=3600"
+
+    with Image.open(io.BytesIO(thumb_res.content)) as thumb_img:
+        assert max(thumb_img.size) <= 420
+
+
+def test_regrade_stats_ungraded_patch_and_single_regrade_status(client: TestClient):
+    """Verify ungraded PATCH rejection, partial_failed status preservation, stats consistency, and empty essay_ids."""
+    import time
+
+    client.post("/api/auth/register", json={"username": "regrade_teacher", "password": "secret123"})
+    client.put(
+        "/api/settings",
+        json={"base_url": "https://api.deepseek.com", "api_key": "sk-test-regrade", "model": "deepseek-flash"},
+    )
+    task_id = client.post(
+        "/api/tasks",
+        json={"title": "重批状态与统计测试", "prompt_text": "Write an essay."},
+    ).json()["task"]["id"]
+
+    up = client.post(
+        f"/api/tasks/{task_id}/essays",
+        files=[
+            ("files", ("e1.png", _make_essay_png_bytes("Anchor essay"), "image/png")),
+            ("files", ("e2.png", _make_essay_png_bytes("Essay two"), "image/png")),
+            ("files", ("e3.png", _make_essay_png_bytes("Essay three"), "image/png")),
+        ],
+    ).json()["task"]
+    e1, e2, e3 = [e["id"] for e in up["essays"]]
+
+    hg_res = client.post(
+        f"/api/tasks/{task_id}/essays/{e1}/human-grade",
+        json={"total_score": 20.0, "comment": "Benchmark essay"},
+    )
+    assert hg_res.status_code == 200
+
+    # Reject direct score patching on ungraded essays
+    ungraded_patch = client.patch(f"/api/tasks/{task_id}/essays/{e2}", json={"total_score": 18.0})
+    assert ungraded_patch.status_code == 400
+
+    should_fail = {"flag": True}
+
+    class ControlledCompletions:
+        async def create(self, **kwargs):
+            if should_fail["flag"]:
+                raise RuntimeError("simulated LLM outage")
+            payload = {
+                "transcription": "Sample transcription",
+                "word_count_estimate": 130,
+                "content_score": 7.5,
+                "language_score": 7.5,
+                "organization_score": 4.0,
+                "total_score": 19.0,
+                "band": "B",
+                "comment": "Good effort",
+                "strengths": ["Clear structure"],
+                "improvements": ["More varied vocabulary"],
+                "calibration_comparison": "Slightly below benchmark",
+            }
+            return SimpleNamespace(
+                model="deepseek-flash",
+                choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))],
+            )
+
+    class ControlledClient:
+        def __init__(self, *args, **kwargs):
+            self.chat = SimpleNamespace(completions=ControlledCompletions())
+
+        async def close(self):
+            return None
+
+    with patch("backend.llm_grader.AsyncOpenAI", ControlledClient):
+        start1 = client.post(f"/api/tasks/{task_id}/start-ai-grading", json={})
+        assert start1.status_code == 200
+        assert start1.json()["started"] is True
+
+        detail1 = None
+        for _ in range(50):
+            d = client.get(f"/api/tasks/{task_id}").json()["task"]
+            if d["ai_job_status"] != "running" and not d["is_batch_running"]:
+                detail1 = d
+                break
+            time.sleep(0.05)
+
+        assert detail1 is not None
+        assert detail1["ai_job_status"] == "partial_failed"
+        assert detail1["stats"]["failed_count"] == 2
+
+        # Single regrade succeeds for e2 while e3 remains failed -> task remains partial_failed
+        should_fail["flag"] = False
+        start2 = client.post(f"/api/tasks/{task_id}/start-ai-grading", json={"essay_ids": [e2]})
+        assert start2.status_code == 200
+        assert start2.json()["started"] is True
+
+        detail2 = None
+        for _ in range(50):
+            d = client.get(f"/api/tasks/{task_id}").json()["task"]
+            if d["ai_job_status"] != "running" and not d["is_batch_running"]:
+                detail2 = d
+                break
+            time.sleep(0.05)
+
+        assert detail2 is not None
+        assert detail2["ai_job_status"] == "partial_failed"
+        assert detail2["stats"]["ai_count"] == 1
+        assert detail2["stats"]["failed_count"] == 1
+        e3_state = next(e for e in detail2["essays"] if e["id"] == e3)
+        assert e3_state["status"] == "failed"
+
+        list_tasks = client.get("/api/tasks").json()["tasks"]
+        list_task = next(t for t in list_tasks if t["id"] == task_id)
+        assert list_task["stats"] == detail2["stats"]
+
+        # Empty essay_ids must not start grading or overwrite partial_failed with completed
+        empty_res = client.post(f"/api/tasks/{task_id}/start-ai-grading", json={"essay_ids": []})
+        assert empty_res.status_code == 200
+        assert empty_res.json()["started"] is False
+        assert empty_res.json()["task"]["ai_job_status"] == "partial_failed"
 
