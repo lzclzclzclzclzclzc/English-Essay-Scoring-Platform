@@ -21,7 +21,7 @@ import { StepResults } from './components/StepResults';
 import { StepUpload } from './components/StepUpload';
 import { Stepper, type WorkflowStep } from './components/Stepper';
 import { ThemeToggle, useTheme } from './components/ThemeToggle';
-import type { GradingTask, RubricSpec, User, UserSettings } from './types';
+import type { GradingTask, RubricSpec, SamplePrompt, User, UserSettings } from './types';
 
 const STAGE_RANK: Record<string, number> = {
   prompt: 0,
@@ -61,6 +61,7 @@ export function App() {
   const [lanUrls, setLanUrls] = useState<string[]>([]);
 
   const [rubric, setRubric] = useState<RubricSpec | null>(null);
+  const [samples, setSamples] = useState<SamplePrompt[]>([]);
 
   const [tasks, setTasks] = useState<GradingTask[]>([]);
   const [tasksLoading, setTasksLoading] = useState(false);
@@ -87,6 +88,7 @@ export function App() {
     try {
       const r = await api.getRubric();
       setRubric(r.rubric);
+      setSamples(r.samples || []);
     } catch {
       // ignore
     }
@@ -411,6 +413,7 @@ export function App() {
             />
             <StepPrompt
               isNew={true}
+              samples={samples}
               onSave={handleSaveNewTask}
               onOpenRubric={() => setRubricOpen(true)}
             />
@@ -429,6 +432,7 @@ export function App() {
             {step === 'prompt' && (
               <StepPrompt
                 isNew={false}
+                samples={samples}
                 initialValues={{
                   title: activeTask.title,
                   prompt_text: activeTask.prompt_text,

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { BookOpen, Loader2, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Loader2, ArrowRight, Sparkles } from 'lucide-react';
+import type { SamplePrompt } from '../types';
 import { NumberInput } from './NumberInput';
 
 interface StepPromptProps {
@@ -10,6 +11,7 @@ interface StepPromptProps {
     word_count_min: number;
     word_count_max: number;
   };
+  samples?: SamplePrompt[];
   isNew: boolean;
   onSave: (values: {
     title: string;
@@ -23,6 +25,7 @@ interface StepPromptProps {
 
 export const StepPrompt: React.FC<StepPromptProps> = ({
   initialValues,
+  samples,
   isNew,
   onSave,
   onOpenRubric,
@@ -34,6 +37,30 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
   const [wordMax, setWordMax] = useState(initialValues?.word_count_max ?? 150);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!initialValues) return;
+    setTitle(initialValues.title || '');
+    setPromptText(initialValues.prompt_text || '');
+    setRubricNotes(initialValues.rubric_notes || '');
+    setWordMin(initialValues.word_count_min ?? 120);
+    setWordMax(initialValues.word_count_max ?? 150);
+  }, [
+    initialValues?.title,
+    initialValues?.prompt_text,
+    initialValues?.rubric_notes,
+    initialValues?.word_count_min,
+    initialValues?.word_count_max,
+  ]);
+
+  const handleFillSample = (sample: SamplePrompt) => {
+    setTitle(sample.title);
+    setPromptText(sample.prompt_text);
+    setRubricNotes(sample.rubric_notes);
+    setWordMin(sample.word_count_min);
+    setWordMax(sample.word_count_max);
+    setError('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +110,27 @@ export const StepPrompt: React.FC<StepPromptProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {isNew && samples && samples.length > 0 && (
+            <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-800 dark:text-indigo-300">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>快速填入上海高考示例题</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {samples.map((sample, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleFillSample(sample)}
+                    className="px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-neutral-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-600 text-xs font-medium text-slate-700 dark:text-neutral-200 transition cursor-pointer text-left"
+                  >
+                    {sample.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200 mb-1.5">
               批改任务名称 <span className="text-rose-500">*</span>

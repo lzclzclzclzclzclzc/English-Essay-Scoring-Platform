@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
-import { BAND_META, computeBandLocal } from '../rubricData';
+import { BAND_META } from '../rubricData';
 import type { Essay, GradingTask } from '../types';
 import { ImageViewer } from './ImageViewer';
 import { NumberInput } from './NumberInput';
@@ -59,6 +59,12 @@ export const StepResults: React.FC<StepResultsProps> = ({
     [essays, activeEssayId]
   );
 
+  const hasSubScores =
+    activeEssay !== null &&
+    activeEssay.content_score !== null &&
+    activeEssay.language_score !== null &&
+    activeEssay.organization_score !== null;
+
   // Live SSE + fallback polling while batch AI grading is running
   useEffect(() => {
     if (!isRunning) return;
@@ -94,15 +100,19 @@ export const StepResults: React.FC<StepResultsProps> = ({
     };
   }, [task.id, isRunning, onTaskUpdated]);
 
-  const openModal = (essay: Essay) => {
-    setActiveEssayId(essay.id);
-    setModalError('');
-    setEditing(false);
+  const initEditForm = (essay: Essay) => {
     setEditContent(essay.content_score ?? 0);
     setEditLang(essay.language_score ?? 0);
     setEditOrg(essay.organization_score ?? 0);
     setEditTotal(essay.total_score ?? 0);
     setEditComment(essay.comment || '');
+  };
+
+  const openModal = (essay: Essay) => {
+    setActiveEssayId(essay.id);
+    setModalError('');
+    setEditing(false);
+    initEditForm(essay);
   };
 
   const triggerBatch = async (opts: { regrade_all_ai?: boolean; essay_ids?: string[] }) => {
@@ -146,15 +156,11 @@ export const StepResults: React.FC<StepResultsProps> = ({
     setModalError('');
     setSavingEdit(true);
     try {
-      const hasSub =
-        activeEssay.content_score !== null &&
-        activeEssay.language_score !== null &&
-        activeEssay.organization_score !== null;
       const res = await api.patchEssay(task.id, activeEssay.id, {
-        content_score: hasSub ? editContent : null,
-        language_score: hasSub ? editLang : null,
-        organization_score: hasSub ? editOrg : null,
-        total_score: hasSub
+        content_score: hasSubScores ? editContent : null,
+        language_score: hasSubScores ? editLang : null,
+        organization_score: hasSubScores ? editOrg : null,
+        total_score: hasSubScores
           ? Math.min(25, Math.max(0, Math.round((editContent + editLang + editOrg) * 2) / 2))
           : editTotal,
         comment: editComment,
@@ -509,7 +515,12 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => setEditing(!editing)}
+                  onClick={() => {
+                    if (!editing) {
+                      initEditForm(activeEssay);
+                    }
+                    setEditing(!editing);
+                  }}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 hover:bg-slate-100 dark:hover:bg-neutral-700 text-xs font-semibold text-slate-700 dark:text-neutral-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -557,7 +568,7 @@ export const StepResults: React.FC<StepResultsProps> = ({
                 {editing ? (
                   <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 space-y-3">
                     <div className="text-sm font-bold text-amber-900 dark:text-amber-300">教师微调评分与评语</div>
-                    {activeEssay.content_score !== null ? (
+                    {hasSubScores ? (
                       <div className="grid grid-cols-3 gap-3">
                         <div>
                           <label className="block text-xs text-slate-600 dark:text-neutral-300 mb-1">内容 (0–10)</label>

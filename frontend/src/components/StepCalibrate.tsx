@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -32,12 +32,13 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
   onOpenSettings,
   onEnterResults,
 }) => {
-  const essays = task.essays || [];
+  const essays = useMemo(() => task.essays || [], [task.essays]);
   const humanEssays = essays.filter((e) => e.status === 'human_graded');
   const pendingEssays = essays.filter((e) => e.status === 'pending');
-  const remainingForAiCount = essays.filter((e) => e.status !== 'human_graded').length;
+  const remainingForAiCount = essays.filter((e) => e.status === 'pending' || e.status === 'failed').length;
 
   const [selectedEssay, setSelectedEssay] = useState<Essay | null>(null);
+  const initialPickedTaskRef = useRef<string | null>(null);
   const [pickingRandom, setPickingRandom] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -107,22 +108,25 @@ export const StepCalibrate: React.FC<StepCalibrateProps> = ({
     }
   };
 
-  // Pick initial random essay when entering calibration stage
+  // Pick initial random essay when entering calibration stage, and keep selectedEssay synced on updates
   useEffect(() => {
-    if (!selectedEssay && essays.length > 0) {
+    if (essays.length === 0) return;
+    if (!selectedEssay || selectedEssay.task_id !== task.id) {
+      if (initialPickedTaskRef.current === task.id) return;
+      initialPickedTaskRef.current = task.id;
       if (pendingEssays.length > 0) {
         void drawRandomEssay();
       } else {
         loadEssayIntoForm(essays[0]);
       }
-    } else if (selectedEssay) {
+    } else {
       const latest = essays.find((e) => e.id === selectedEssay.id);
       if (latest && latest !== selectedEssay) {
         setSelectedEssay(latest);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [task.id, essays.length]);
+  }, [task.id, essays]);
 
   const handleRotate = async () => {
     if (!selectedEssay) return;
