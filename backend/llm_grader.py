@@ -30,6 +30,16 @@ logger = logging.getLogger(__name__)
 
 # Track active batch tasks per task_id so duplicate triggers don't overlap
 _ACTIVE_BATCH_TASKS: dict[str, asyncio.Task[None]] = {}
+_TASK_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+def get_task_lock(task_id: str) -> asyncio.Lock:
+    """Return the per-task asyncio lock, creating it on first access."""
+    lock = _TASK_LOCKS.get(task_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _TASK_LOCKS[task_id] = lock
+    return lock
 
 
 def normalize_base_url(raw_url: str | None) -> str:
@@ -697,6 +707,9 @@ async def _run_batch_job(task_id: str, user_id: str, essay_ids: list[str] | None
             (final_stage, final_job_status, utc_now_iso(), task_id),
         )
         await db.commit()
+    except asyncio.CancelledError:
+        logger.info("Batch job cancelled for task %s", task_id)
+        raise
     except Exception as exc:
         logger.exception("Batch job crashed for task %s", task_id)
         await db.execute(
@@ -724,3 +737,26 @@ def start_batch_grading_task(task_id: str, user_id: str, essay_ids: list[str] | 
 def is_batch_running(task_id: str) -> bool:
     existing = _ACTIVE_BATCH_TASKS.get(task_id)
     return bool(existing and not existing.done())
+
+
+async def cancel_batch_task(task_id: str) -> None:
+    """Cancel an active batch grading task if running and wait for cleanup."""
+    job = _ACTIVE_BATCH_TASKS.get(task_id)
+    if job and not job.done():
+        job.cancel()
+        try:
+            await job
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            pass
+
+
+async def cancel_all_batch_tasks() -> None:
+    """Cancel all active batch grading tasks during application shutdown."""
+    jobs = [job for job in list(_ACTIVE_BATCH_TASKS.values()) if not job.done()]
+    if not jobs:
+        return
+    for job in jobs:
+        job.cancel()
+    await asyncio.gather(*jobs, return_exceptions=True)

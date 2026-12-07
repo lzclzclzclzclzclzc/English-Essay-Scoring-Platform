@@ -22,7 +22,7 @@ from backend.auth import get_current_user, utc_now_iso
 from backend.crypto import decrypt_secret
 from backend.db import get_db
 from backend.image_utils import infer_student_label, process_and_save_upload, rotate_saved_image
-from backend.llm_grader import is_batch_running, start_batch_grading_task
+from backend.llm_grader import cancel_batch_task, get_task_lock, is_batch_running, start_batch_grading_task
 from backend.rubric import SAMPLE_PROMPTS, SHANGHAI_RUBRIC_SPEC, compute_band
 
 router = APIRouter(prefix="/api", tags=["tasks"])
@@ -365,6 +365,13 @@ async def delete_task(task_id: str, user: dict = Depends(get_current_user)) -> d
     db = await get_db()
     try:
         await _get_owned_task(db, task_id, user["id"])
+    finally:
+        await db.close()
+
+    await cancel_batch_task(task_id)
+
+    db = await get_db()
+    try:
         await db.execute("DELETE FROM grading_tasks WHERE id = ? AND user_id = ?", (task_id, user["id"]))
         await db.commit()
     finally:
@@ -485,6 +492,8 @@ async def rotate_essay(
     db = await get_db()
     try:
         await _get_owned_task(db, task_id, user["id"])
+        if is_batch_running(task_id):
+            raise HTTPException(status_code=409, detail="当前任务正在并行批改中，暂不支持旋转作文图片")
         cur = await db.execute(
             "SELECT image_path, rotation_deg FROM essays WHERE id = ? AND task_id = ?",
             (essay_id, task_id),
@@ -515,6 +524,8 @@ async def delete_essay(
     db = await get_db()
     try:
         await _get_owned_task(db, task_id, user["id"])
+        if is_batch_running(task_id):
+            raise HTTPException(status_code=409, detail="当前任务正在并行批改中，暂不支持删除作文")
         cur = await db.execute(
             "SELECT image_path FROM essays WHERE id = ? AND task_id = ?",
             (essay_id, task_id),
@@ -721,108 +732,119 @@ async def start_ai_grading(
     user: dict = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Validate >=1 human calibration & API key, then trigger parallel LLM batch grading."""
-    db = await get_db()
-    try:
-        await _get_owned_task(db, task_id, user["id"])
+    async with get_task_lock(task_id):
+        db = await get_db()
+        try:
+            await _get_owned_task(db, task_id, user["id"])
 
-        # Enforce requirement 3c: at least 1 human-graded essay
-        h_cur = await db.execute(
-            "SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND status = 'human_graded'",
-            (task_id,),
-        )
-        human_cnt = int((await h_cur.fetchone())["cnt"])
-        if human_cnt < 1:
-            raise HTTPException(
-                status_code=400,
-                detail="请至少人工批改 1 篇作文作为评分标杆后，再开始 AI 并行批改。",
-            )
-
-        # Ensure user configured API key
-        s_cur = await db.execute("SELECT api_key FROM user_settings WHERE user_id = ?", (user["id"],))
-        s_row = await s_cur.fetchone()
-        saved_api_key = decrypt_secret(s_row["api_key"]).strip() if s_row else ""
-        if not s_row or not saved_api_key:
-            raise HTTPException(
-                status_code=400,
-                detail="尚未配置 API Key，请先在右上角“模型配置”中填写 API Key（Base URL 默认为 DeepSeek）。",
-            )
-
-        if is_batch_running(task_id):
-            raise HTTPException(status_code=409, detail="当前任务正在并行批改中，请等待本轮完成。")
-
-        if payload.regrade_all_ai:
-            await db.execute(
-                """
-                UPDATE essays
-                SET status = 'pending',
-                    grader_type = '',
-                    content_score = NULL,
-                    language_score = NULL,
-                    organization_score = NULL,
-                    total_score = NULL,
-                    band = '',
-                    comment = '',
-                    strengths_json = '[]',
-                    improvements_json = '[]',
-                    transcription = '',
-                    word_count_estimate = NULL,
-                    calibration_comparison = '',
-                    error_message = '',
-                    graded_at = NULL
-                WHERE task_id = ? AND status IN ('ai_graded', 'failed')
-                """,
+            # Enforce requirement 3c: at least 1 human-graded essay
+            h_cur = await db.execute(
+                "SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND status = 'human_graded'",
                 (task_id,),
             )
-            await db.commit()
+            human_cnt = int((await h_cur.fetchone())["cnt"])
+            if human_cnt < 1:
+                raise HTTPException(
+                    status_code=400,
+                    detail="请至少人工批改 1 篇作文作为评分标杆后，再开始 AI 并行批改。",
+                )
 
-        # Check whether there are remaining essays to grade
-        if payload.essay_ids is not None:
-            if len(payload.essay_ids) == 0:
-                remaining_cnt = 0
-            else:
+            # Ensure user configured API key
+            s_cur = await db.execute("SELECT api_key FROM user_settings WHERE user_id = ?", (user["id"],))
+            s_row = await s_cur.fetchone()
+            saved_api_key = decrypt_secret(s_row["api_key"]).strip() if s_row else ""
+            if not s_row or not saved_api_key:
+                raise HTTPException(
+                    status_code=400,
+                    detail="尚未配置 API Key，请先在右上角“模型配置”中填写 API Key（Base URL 默认为 DeepSeek）。",
+                )
+
+            if is_batch_running(task_id):
+                raise HTTPException(status_code=409, detail="当前任务正在并行批改中，请等待本轮完成。")
+
+            if payload.regrade_all_ai:
+                await db.execute(
+                    """
+                    UPDATE essays
+                    SET status = 'pending',
+                        grader_type = '',
+                        content_score = NULL,
+                        language_score = NULL,
+                        organization_score = NULL,
+                        total_score = NULL,
+                        band = '',
+                        comment = '',
+                        strengths_json = '[]',
+                        improvements_json = '[]',
+                        transcription = '',
+                        word_count_estimate = NULL,
+                        calibration_comparison = '',
+                        error_message = '',
+                        graded_at = NULL
+                    WHERE task_id = ? AND status IN ('ai_graded', 'failed')
+                    """,
+                    (task_id,),
+                )
+                await db.commit()
+
+            # Check whether there are remaining essays to grade
+            if payload.essay_ids is not None:
+                if len(payload.essay_ids) == 0:
+                    return {
+                        "started": False,
+                        "message": "未选择待批改作文",
+                        "task": await _build_task_detail(db, task_id, user["id"]),
+                    }
                 placeholders = ",".join("?" for _ in payload.essay_ids)
                 r_cur = await db.execute(
                     f"SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND id IN ({placeholders}) AND status != 'human_graded'",
                     (task_id, *payload.essay_ids),
                 )
                 remaining_cnt = int((await r_cur.fetchone())["cnt"])
-        else:
-            r_cur = await db.execute(
-                "SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND status IN ('pending', 'failed')",
-                (task_id,),
-            )
-            remaining_cnt = int((await r_cur.fetchone())["cnt"])
+            else:
+                r_cur = await db.execute(
+                    "SELECT COUNT(*) AS cnt FROM essays WHERE task_id = ? AND status IN ('pending', 'failed')",
+                    (task_id,),
+                )
+                remaining_cnt = int((await r_cur.fetchone())["cnt"])
 
-        if remaining_cnt == 0:
+            if remaining_cnt == 0:
+                if payload.essay_ids is None:
+                    await db.execute(
+                        "UPDATE grading_tasks SET stage = 'completed', ai_job_status = 'completed', ai_job_error = '', updated_at = ? WHERE id = ?",
+                        (utc_now_iso(), task_id),
+                    )
+                    await db.commit()
+                return {
+                    "started": False,
+                    "message": "所有作文均已批改完成",
+                    "task": await _build_task_detail(db, task_id, user["id"]),
+                }
+
+            # Mark remaining target essays queued before returning so UI immediately reflects active job
+            if payload.essay_ids:
+                placeholders = ",".join("?" for _ in payload.essay_ids)
+                await db.execute(
+                    f"UPDATE essays SET status = 'ai_queued', error_message = '' WHERE task_id = ? AND id IN ({placeholders}) AND status != 'human_graded'",
+                    (task_id, *payload.essay_ids),
+                )
+            else:
+                await db.execute(
+                    "UPDATE essays SET status = 'ai_queued', error_message = '' WHERE task_id = ? AND status IN ('pending', 'failed')",
+                    (task_id,),
+                )
             await db.execute(
-                "UPDATE grading_tasks SET stage = 'completed', ai_job_status = 'completed', ai_job_error = '', updated_at = ? WHERE id = ?",
+                "UPDATE grading_tasks SET stage = 'ai_grading', ai_job_status = 'running', ai_job_error = '', updated_at = ? WHERE id = ?",
                 (utc_now_iso(), task_id),
             )
             await db.commit()
-            return {"started": False, "message": "所有作文均已批改完成", "task": await _build_task_detail(db, task_id, user["id"])}
 
-        # Mark remaining target essays queued before returning so UI immediately reflects active job
-        if payload.essay_ids:
-            placeholders = ",".join("?" for _ in payload.essay_ids)
-            await db.execute(
-                f"UPDATE essays SET status = 'ai_queued', error_message = '' WHERE task_id = ? AND id IN ({placeholders}) AND status != 'human_graded'",
-                (task_id, *payload.essay_ids),
-            )
-        else:
-            await db.execute(
-                "UPDATE essays SET status = 'ai_queued', error_message = '' WHERE task_id = ? AND status IN ('pending', 'failed')",
-                (task_id,),
-            )
-        await db.execute(
-            "UPDATE grading_tasks SET stage = 'ai_grading', ai_job_status = 'running', ai_job_error = '', updated_at = ? WHERE id = ?",
-            (utc_now_iso(), task_id),
-        )
-        await db.commit()
-
-        start_batch_grading_task(task_id=task_id, user_id=user["id"], essay_ids=payload.essay_ids)
-        return {"started": True, "remaining_count": remaining_cnt, "task": await _build_task_detail(db, task_id, user["id"])}
-    finally:
-        await db.close()
+            started = start_batch_grading_task(task_id=task_id, user_id=user["id"], essay_ids=payload.essay_ids)
+            if not started:
+                raise HTTPException(status_code=409, detail="当前任务正在并行批改中，请等待本轮完成。")
+            return {"started": True, "remaining_count": remaining_cnt, "task": await _build_task_detail(db, task_id, user["id"])}
+        finally:
+            await db.close()
 
 
 @router.get("/tasks/{task_id}/events")

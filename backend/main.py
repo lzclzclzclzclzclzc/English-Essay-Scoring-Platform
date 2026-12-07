@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.config import FRONTEND_DIST_DIR, HOST, PORT, ensure_data_dirs
 from backend.db import init_db
+from backend.llm_grader import cancel_all_batch_tasks
 from backend.routers import auth_router, settings_router, tasks_router
 
 logging.basicConfig(
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
     for ip in lan_ips:
         logger.info("LAN URL:    http://%s:%s", ip, PORT)
     yield
+    await cancel_all_batch_tasks()
 
 
 app = FastAPI(
